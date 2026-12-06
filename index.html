@@ -464,7 +464,7 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
 /* Tab bar */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(3, 1fr);
   background: color-mix(in srgb, var(--bg-soft) 88%, transparent);
   backdrop-filter: blur(16px);
   border-top: 1px solid var(--border);
@@ -537,7 +537,7 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
     bottom: auto;
     left: auto;
     right: auto;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     background: color-mix(in srgb, var(--bg) 88%, transparent);
     border-top: none;
     border-bottom: 1px solid var(--border);
@@ -663,7 +663,7 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
   "use strict";
 
   var STORAGE_KEY = "gabes-kitchen:data";
-  var SEED_VERSION = 2;
+  var SEED_VERSION = 3;
   var TARGETS = { kcal: 1700, protein: 150, fiberMin: 25, fiberMax: 30 };
   var CIRC = 2 * Math.PI * 48; // r=48
 
@@ -1050,6 +1050,8 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
       if (p && p.id && !seen[p.id]) merged.push(p);
     });
     next.pantry = merged;
+    // Last ate is always computed from remaining entry timestamps; never keep a cached value.
+    delete next.lastAte;
     return next;
   }
   /* Storage is keyed only by STORAGE_KEY, never by file path or name.
@@ -1382,9 +1384,9 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
     } else if (delta > 0) {
       var tms = timesForDay(date);
       if (tms.length) e.times = mergeTimes(e.times, tms);
-    } else {
+    } else if (delta < 0) {
       var ts = cleanTimes(e.times);
-      if (ts.length > 1) ts.pop();
+      if (ts.length) ts.pop();
       e.times = ts;
     }
     saveState();
@@ -1606,8 +1608,14 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
   }
   function lastAteInfo(date) {
     var best = null;
-    dayEntries(date).forEach(function (e) {
-      cleanTimes(e.times).forEach(function (ms) { if (!best || ms > best.t) best = { t: ms, name: e.name }; });
+    var isToday = date === todayISO();
+    var dates = isToday ? Object.keys(state.days) : [date];
+    dates.forEach(function (d) {
+      dayEntries(d).forEach(function (e) {
+        cleanTimes(e.times).forEach(function (ms) {
+          if (!best || ms > best.t) best = { t: ms, name: e.name, date: d };
+        });
+      });
     });
     return best;
   }
@@ -1802,7 +1810,7 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
     var html = '<div class="section-title" style="margin-top:8px"><h2>Library</h2><span>' + Object.keys(state.foods).length + " saved</span></div>";
     html += '<p style="color:var(--text-muted);font-size:13px;margin:-4px 0 12px">Tap Add to log it on ' + esc(formatLong(ui.date)) + ". New recipes you send me get baked into the next file and merge in without wiping your days.</p>";
     html += '<div class="add-bar" style="margin-top:0">';
-    html += '<button type="button" class="btn btn-primary" data-action="open-scan" data-testid="scan-btn-foods">&#128247; Scan</button>';
+    html += '<button type="button" class="btn btn-primary" data-action="open-scan" data-source="library" data-testid="scan-btn-foods">&#128247; Scan</button>';
     html += '<button type="button" class="btn btn-secondary" data-action="new-food">Custom food</button>';
     html += '<button type="button" class="btn btn-secondary" data-action="new-recipe">Add recipe</button>';
     html += "</div>";
@@ -1859,26 +1867,6 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
     return '<span class="expiry ' + cls + '">' + esc(label) + "</span>";
   }
 
-  function renderPantry() {
-    var html = '<div class="section-title" style="margin-top:8px"><h2>On hand</h2><button type="button" class="btn btn-ghost" data-action="new-pantry">+ Add item</button></div>';
-    html += '<p style="color:var(--text-muted);font-size:13px;margin:-4px 0 12px">A running leftover list. Edit amounts as you cook or eat through them.</p>';
-    if (!state.pantry.length) {
-      html += '<div class="empty"><strong>Pantry is empty</strong>Add rice, chicken, yogurt, or whatever is on hand.</div>';
-    }
-    state.pantry.forEach(function (p) {
-      html += '<div class="pantry-card">';
-      html += "<h4>" + esc(p.name) + "</h4>";
-      html += '<div class="amt">' + esc(p.amount || "") + (p.location ? " · " + esc(p.location) : "") + "</div>";
-      if (p.notes) html += "<p>" + esc(p.notes) + "</p>";
-      html += expiryBadge(p.expires);
-      html += '<div class="tools">';
-      html += '<button type="button" class="btn btn-secondary" data-action="edit-pantry" data-id="' + esc(p.id) + '">Edit</button>';
-      html += '<button type="button" class="btn btn-danger" data-action="remove-pantry" data-id="' + esc(p.id) + '">Remove</button>';
-      html += "</div></div>";
-    });
-    return html;
-  }
-
   function modalHtml() {
     if (ui.confirm) {
       return '<div class="overlay" data-action="close-confirm"><div class="sheet" style="max-width:400px;margin:16px" data-stop="1"><div class="sheet-head"><h2>Confirm</h2><button type="button" class="icon-btn" data-action="close-confirm" aria-label="Close">' + icon("close") + "</button></div>" +
@@ -1891,7 +1879,7 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
     if (m.type === "add-sheet") {
       return '<div class="overlay" data-action="close-modal"><div class="sheet" data-stop="1"><div class="sheet-head"><h2>Add to ' + esc(formatLong(ui.date)) + '</h2><button type="button" class="icon-btn" data-action="close-modal" aria-label="Close">' + icon("close") + "</button></div>" +
         '<div class="sheet-body">' +
-        '<div class="add-bar" style="margin-top:0"><button type="button" class="btn btn-primary" data-action="open-scan" data-testid="scan-btn-add">&#128247; Scan</button><button type="button" class="btn btn-secondary" data-action="new-food">Custom food</button><button type="button" class="btn btn-secondary" data-action="new-recipe">New recipe</button></div>' +
+        '<div class="add-bar" style="margin-top:0"><button type="button" class="btn btn-primary" data-action="open-scan" data-source="log" data-testid="scan-btn-add">&#128247; Scan</button><button type="button" class="btn btn-secondary" data-action="new-food">Custom food</button><button type="button" class="btn btn-secondary" data-action="new-recipe">New recipe</button></div>' +
         '<p class="tap-hint">Tap a card to add one serving. Tap again to add another. It updates the same line.</p>' +
         filterBarHtml() + libraryCardsHtml() +
         "</div></div></div>";
@@ -1966,17 +1954,6 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
         "</div><div class='add-bar'><button type='submit' class='btn btn-primary'>Update</button>" +
         "<button type='button' class='btn btn-danger' data-action='remove-entry' data-id='" + esc(entry.id) + "'>Remove</button></div></form></div></div></div>";
     }
-    if (m.type === "edit-pantry" || m.type === "new-pantry") {
-      var p = m.itemId ? state.pantry.filter(function (x) { return x.id === m.itemId; })[0] : null;
-      return '<div class="overlay" data-action="close-modal"><div class="sheet" data-stop="1"><div class="sheet-head"><h2>' + (p ? "Edit item" : "Add to pantry") + '</h2><button type="button" class="icon-btn" data-action="close-modal" aria-label="Close">' + icon("close") + "</button></div>" +
-        '<div class="sheet-body"><form data-action="save-pantry" data-id="' + esc(p ? p.id : "") + '"><div class="form-grid">' +
-        '<div class="full"><label>Name</label><input name="name" required value="' + esc(p ? p.name : "") + '"></div>' +
-        '<div class="full"><label>Amount</label><input name="amount" value="' + esc(p ? p.amount : "") + '" placeholder="e.g. ~10 oz"></div>' +
-        '<div><label>Location</label><input name="location" value="' + esc(p ? p.location : "") + '" placeholder="Fridge"></div>' +
-        '<div><label>Expires</label><input type="date" name="expires" value="' + esc(p && p.expires ? p.expires : "") + '"></div>' +
-        '<div class="full"><label>Notes</label><textarea name="notes">' + esc(p ? p.notes : "") + "</textarea></div>" +
-        "</div><div class='add-bar'><button type='submit' class='btn btn-primary'>Save</button></div></form></div></div></div>";
-    }
     return "";
   }
   function field(name, label, value, type) {
@@ -1988,9 +1965,9 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
     applyTheme();
     var root = document.getElementById("app");
     var body = "";
+    if (ui.tab === "pantry") ui.tab = "today";
     if (ui.tab === "today") body = renderToday();
     else if (ui.tab === "week") body = renderWeek();
-    else if (ui.tab === "pantry") body = renderPantry();
     else body = renderLibrary();
 
     var menu = ui.menu ? '<div class="menu">' +
@@ -2020,7 +1997,6 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
         '<nav class="tabbar">' +
           tabBtn("today", "Today", "today") +
           tabBtn("week", "Week", "week") +
-          tabBtn("pantry", "On hand", "pantry") +
           tabBtn("library", "Foods", "library") +
         "</nav>" +
         '<main data-testid="main">' + body + "</main>" +
@@ -2118,7 +2094,7 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
     if (action === "prev-day") { ui.date = addDays(ui.date, -1); render(); return; }
     if (action === "next-day") { ui.date = addDays(ui.date, 1); render(); return; }
     if (action === "jump-today") { ui.date = todayISO(); render(); return; }
-    if (action === "tab") { ui.tab = id; ui.menu = false; render(); return; }
+    if (action === "tab") { ui.tab = id === "pantry" ? "today" : id; ui.menu = false; render(); return; }
     if (action === "toggle-theme") {
       state.theme = state.theme === "dark" ? "light" : "dark";
       saveState();
@@ -2133,7 +2109,7 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
     if (action === "food-detail") { ui.modal = { type: "recipe-detail", foodId: id }; render(); return; }
     if (action === "edit-food") { ui.modal = { type: "edit-food", foodId: id }; render(); return; }
     if (action === "add-food") { onAddFood(id); return; }
-    if (action === "open-scan") { openScanner(); return; }
+    if (action === "open-scan") { openScanner(t.getAttribute("data-source") || "library"); return; }
     if (action === "toggle-treat") {
       var tf = state.foods[id];
       if (tf) {
@@ -2158,16 +2134,6 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
       return;
     }
     if (action === "open-date") { ui.date = id; ui.tab = "today"; render(); return; }
-    if (action === "new-pantry") { ui.modal = { type: "new-pantry" }; render(); return; }
-    if (action === "edit-pantry") { ui.modal = { type: "edit-pantry", itemId: id }; render(); return; }
-    if (action === "remove-pantry") {
-      state.pantry = state.pantry.filter(function (p) { return p.id !== id; });
-      markPantryModified(id);
-      saveState();
-      toast("Removed from pantry");
-      render();
-      return;
-    }
     if (action === "delete-food") {
       var used = Object.keys(state.days).some(function (d) {
         return (state.days[d] || []).some(function (en) { return en.foodId === id; });
@@ -2196,7 +2162,7 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
     if (action === "reset-seed") {
       ui.menu = false;
       ui.confirm = {
-        message: "This will replace your logged days, pantry, and custom foods with the built-in seed (Dec 5–6 and the starting library). Back up first if you want a copy.",
+        message: "This will replace your logged days and custom foods with the built-in seed (Dec 5–6 and the starting library). Back up first if you want a copy.",
         fn: function () {
           clearAllStorage().then(function () {
             state = emptyState();
@@ -2367,32 +2333,6 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
       render();
       return;
     }
-    if (action === "save-pantry") {
-      var pid = form.getAttribute("data-id");
-      var item = {
-        id: pid || uid("pantry"),
-        name: (form.elements.name.value || "").trim(),
-        amount: (form.elements.amount.value || "").trim(),
-        location: (form.elements.location.value || "").trim(),
-        expires: form.elements.expires.value || "",
-        notes: (form.elements.notes.value || "").trim(),
-        origin: "user"
-      };
-      if (!item.name) return;
-      var idx = state.pantry.findIndex(function (p) { return p.id === item.id; });
-      if (idx >= 0) {
-        var was = state.pantry[idx];
-        item.origin = was.origin === "seed" ? "seed" : "user";
-        if (was.origin === "seed") markPantryModified(item.id);
-        state.pantry[idx] = Object.assign({}, was, item);
-      } else {
-        state.pantry.push(item);
-      }
-      saveState();
-      ui.modal = null;
-      toast("Pantry updated");
-      render();
-    }
   }
 
   function backupPayload() {
@@ -2476,8 +2416,9 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
       '</h2><button type="button" class="icon-btn" data-sa="close" aria-label="Close" data-testid="scan-close">' + icon("close") +
       '</button></div><div class="sheet-body">' + inner + "</div></div>";
   }
-  function openScanner() {
+  function openScanner(source) {
     closeScanner();
+    scan.source = source === "log" ? "log" : "library";
     var root = document.createElement("div");
     root.id = "gk-scan-root";
     root.className = "overlay scan-overlay";
@@ -2720,9 +2661,12 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
   }
   function showKnownView(f) {
     scan.view = "known";
+    var fromLog = scan.source === "log";
+    var logBtn = '<button type="button" class="btn ' + (fromLog ? "btn-primary" : "btn-secondary") + '" data-sa="known-add" data-id="' + esc(f.id) + '" data-testid="scan-known-log">Log 1 serving on ' + esc(formatLong(ui.date)) + "</button>";
+    var doneBtn = '<button type="button" class="btn ' + (fromLog ? "btn-secondary" : "btn-primary") + '" data-sa="close" data-testid="scan-known-done">Done</button>';
     scan.root.innerHTML = scanShell("Already in your library",
-      '<div class="scan-found"><div><h3>' + esc(f.name) + (f.treat ? ' <span class="treat-badge">treat</span>' : "") + "</h3><p>" + showKcal(f.kcal) + " cal · " + showMacro(f.protein) + " g protein · " + esc(f.servingLabel || "1 serving") + "</p></div></div>" +
-      '<div class="add-bar"><button type="button" class="btn btn-primary" data-sa="known-add" data-id="' + esc(f.id) + '" data-testid="scan-known-add">Add 1 to ' + esc(formatLong(ui.date)) + '</button>' +
+      '<div class="scan-found" data-testid="scan-known"><div><h3>' + esc(f.name) + (f.treat ? ' <span class="treat-badge">treat</span>' : "") + "</h3><p>" + showKcal(f.kcal) + " cal · " + showMacro(f.protein) + " g protein · " + esc(f.servingLabel || "1 serving") + "</p></div></div>" +
+      '<div class="add-bar">' + (fromLog ? logBtn + doneBtn : doneBtn + logBtn) +
       '<button type="button" class="btn btn-secondary" data-sa="rescan">Scan another</button></div>');
   }
   function fmtNum(n) { return n == null || !isFinite(n) ? "" : String(Math.round(n * 10) / 10); }
@@ -2750,8 +2694,10 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
     h += '<div class="full"><label class="scan-check"><input type="checkbox" name="treat" data-testid="scan-treat"' + (d.treat ? " checked" : "") + "> Treat / not-great food (shows red)</label>";
     if (d.autoReason) h += '<p class="tap-hint" style="margin-top:4px" data-testid="scan-autoflag">Auto-flagged: ' + esc(d.autoReason) + ". Uncheck to override.</p>";
     h += "</div>";
-    h += '<div class="full"><label class="scan-check"><input type="checkbox" name="logNow" checked data-testid="scan-lognow"> Also log 1 serving on ' + esc(formatLong(ui.date)) + "</label></div>";
-    h += '</div><div class="add-bar"><button type="submit" class="btn btn-primary" data-testid="scan-save">Save to library</button><button type="button" class="btn btn-secondary" data-sa="rescan">Scan again</button></div></form>';
+    h += '<div class="full"><label class="scan-check"><input type="checkbox" name="logNow" data-testid="scan-lognow"> Also log 1 serving on ' + esc(formatLong(ui.date)) + "</label></div>";
+    h += '</div><div class="add-bar"><button type="submit" class="btn btn-primary" data-testid="scan-save">Save to library</button>';
+    if (scan.source === "log") h += '<button type="button" class="btn btn-secondary" data-sa="save-log" data-testid="scan-save-log">Save & log</button>';
+    h += '<button type="button" class="btn btn-secondary" data-sa="rescan">Scan again</button></div></form>';
     scan.root.innerHTML = scanShell(d.manual ? "Add this item" : "Confirm item", h);
   }
   function scaled(per100, grams) {
@@ -2766,6 +2712,13 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
     if (a === "close") closeScanner();
     else if (a === "photo") { var f = scanQ("[data-sa-file]"); if (f) f.click(); }
     else if (a === "rescan") showScanView();
+    else if (a === "save-log") {
+      var form = t.closest("form") || scanQ('form[data-sa-form="confirm"]');
+      if (form) {
+        if (form.elements.logNow) form.elements.logNow.checked = true;
+        saveScanned(form);
+      }
+    }
     else if (a === "known-add") {
       var id = t.getAttribute("data-id");
       closeScanner();
@@ -2926,6 +2879,7 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
     refreshLastAte: refreshLastAte,
     timeUtil: { laToMs: laToMs, fmtClock: fmtClock, toLocalInput: toLocalInput, fromLocalInput: fromLocalInput, fmtAgo: fmtAgo },
     lastAteText: lastAteText,
+    lastAteInfo: lastAteInfo,
     treatSummary: treatSummary,
     dedupeEntries: dedupeEntries
   };
