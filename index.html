@@ -1,0 +1,2214 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Gabe's Kitchen">
+  <meta name="theme-color" content="#0E0D0B">
+  <title>Gabe's Kitchen</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23E89B5C'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='16' font-family='Georgia,serif' fill='%23110F0C'%3EG%3C/text%3E%3C/svg%3E">
+  <style>
+:root {
+  --bg: #0E0D0B;
+  --bg-soft: #161410;
+  --surface: #1C1914;
+  --surface-2: #252019;
+  --surface-3: #2E2820;
+  --border: rgba(244, 228, 208, 0.08);
+  --border-strong: rgba(244, 228, 208, 0.16);
+  --text: #F4EDE3;
+  --text-muted: #A89B8C;
+  --text-faint: #7A7066;
+  --accent: #E89B5C;
+  --accent-soft: rgba(232, 155, 92, 0.16);
+  --accent-2: #F0C27A;
+  --protein: #7EC8A3;
+  --protein-soft: rgba(126, 200, 163, 0.16);
+  --fiber: #9FCB6A;
+  --fiber-soft: rgba(159, 203, 106, 0.16);
+  --carb: #7BA3D9;
+  --carb-soft: rgba(123, 163, 217, 0.16);
+  --fat: #E8C56B;
+  --fat-soft: rgba(232, 197, 107, 0.16);
+  --danger: #E07070;
+  --danger-soft: rgba(224, 112, 112, 0.16);
+  --ok: #6BCB8B;
+  --warn: #E8B86D;
+  --beer: #D4A24A;
+  --ring-over-lap: #FF9A86;
+  --ring-goal-lap: #C5F2D4;
+  --shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --tabbar-h: 64px;
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  --bg: #F6F1E8;
+  --bg-soft: #EFE8DB;
+  --surface: #FFFbf5;
+  --surface-2: #F3EBDD;
+  --surface-3: #E9DFD0;
+  --border: rgba(60, 42, 22, 0.1);
+  --border-strong: rgba(60, 42, 22, 0.18);
+  --text: #1C160F;
+  --text-muted: #6B5E50;
+  --text-faint: #8A7C6C;
+  --accent: #C56A2D;
+  --accent-soft: rgba(197, 106, 45, 0.14);
+  --accent-2: #B8860B;
+  --protein: #2E8B65;
+  --protein-soft: rgba(46, 139, 101, 0.14);
+  --fiber: #5A8C2A;
+  --fiber-soft: rgba(90, 140, 42, 0.14);
+  --carb: #3D6FA8;
+  --carb-soft: rgba(61, 111, 168, 0.14);
+  --fat: #B08A1A;
+  --fat-soft: rgba(176, 138, 26, 0.14);
+  --danger: #C44545;
+  --danger-soft: rgba(196, 69, 69, 0.14);
+  --ok: #2E8B57;
+  --warn: #B8860B;
+  --beer: #A67C2A;
+  --ring-over-lap: #E24B3A;
+  --ring-goal-lap: #5FCF8A;
+  --shadow: 0 10px 30px rgba(80, 50, 20, 0.1);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { min-height: 100%; }
+body {
+  font-family: var(--font);
+  background:
+    radial-gradient(1000px 520px at 8% -8%, rgba(232, 155, 92, 0.13), transparent 50%),
+    radial-gradient(800px 480px at 110% 0%, rgba(126, 200, 163, 0.07), transparent 46%),
+    var(--bg);
+  color: var(--text);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  padding-top: var(--safe-t);
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: none; }
+input, select, textarea {
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 10px 12px;
+  width: 100%;
+  outline: none;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+textarea { resize: vertical; min-height: 88px; }
+label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; font-weight: 600; }
+.hidden { display: none !important; }
+.num { font-variant-numeric: tabular-nums; }
+
+.app {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0 16px calc(var(--tabbar-h) + var(--safe-b) + 28px);
+}
+.btn, .food-card, .log-row, .add-bar, .pantry-card, .week-row {
+  scroll-margin-bottom: calc(var(--tabbar-h) + var(--safe-b) + 12px);
+  scroll-margin-top: 72px;
+}
+
+/* Header */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 0 8px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: linear-gradient(to bottom, var(--bg) 70%, transparent);
+  backdrop-filter: blur(8px);
+}
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mark {
+  width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+  background: linear-gradient(145deg, #F0C27A, #E07A3D);
+  color: #1A140E;
+  display: grid; place-items: center;
+  font-family: var(--font-display);
+  font-weight: 700; font-size: 20px;
+  box-shadow: 0 6px 16px rgba(224, 122, 61, 0.28);
+}
+.brand h1 {
+  font-family: var(--font-display);
+  font-size: 22px; font-weight: 600; letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.brand p { font-size: 12px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; }
+@media (max-width: 430px) {
+  .brand h1 { font-size: 20px; }
+}
+.header-actions { display: flex; gap: 8px; align-items: center; }
+.save-indicator {
+  font-size: 11px; font-weight: 700; color: var(--ok);
+  letter-spacing: 0.02em; white-space: nowrap;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.save-indicator.is-visible { opacity: 1; }
+.save-indicator.is-off { color: var(--warn); opacity: 1; }
+.save-banner {
+  background: var(--accent-soft);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 0 0 12px;
+}
+.save-banner strong { color: var(--accent); font-weight: 700; }
+.menu button .menu-hint { display: block; font-size: 11px; font-weight: 500; color: var(--text-muted); margin-top: 1px; }
+
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: grid; place-items: center;
+  color: var(--text);
+  transition: background 0.15s, transform 0.15s;
+}
+.icon-btn:hover { background: var(--surface-2); }
+.icon-btn:active { transform: scale(0.96); }
+
+/* Date nav */
+.date-nav {
+  display: flex; align-items: center; gap: 8px;
+  margin: 8px 0 18px;
+}
+.date-nav .date-main {
+  flex: 1;
+  display: flex; flex-direction: column; align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 8px 12px 6px;
+  position: relative;
+  min-height: 52px;
+  justify-content: center;
+}
+.date-nav .dow { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); font-weight: 600; }
+.date-nav .dlabel { font-size: 16px; font-weight: 600; }
+.date-nav input[type="date"] {
+  position: absolute; inset: 0; opacity: 0; cursor: pointer;
+  width: 100%; height: 100%; padding: 0; border: 0;
+}
+.nav-arrow {
+  width: 44px; height: 52px; border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--border);
+  font-size: 18px; color: var(--text);
+}
+.jump-today {
+  font-size: 12px; color: var(--accent); font-weight: 600;
+  padding: 0 4px;
+}
+
+/* Rings */
+.rings {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.ring-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 8px 12px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+.ring-wrap { position: relative; width: 104px; height: 104px; margin: 0 auto 8px; }
+.ring-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+/* Dashoffset is set in JS only. A stylesheet offset would override SVG attributes and hide the arc. */
+.ring-wrap .ring-bg { fill: none; stroke: var(--surface-3); stroke-width: 8; }
+.ring-wrap .ring-base,
+.ring-wrap .ring-lap {
+  fill: none;
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+.ring-wrap.is-goal svg {
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--ok) 60%, transparent));
+}
+.ring-check {
+  position: absolute;
+  right: -2px;
+  top: -2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ok);
+  color: var(--bg);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--ok) 70%, transparent);
+  z-index: 2;
+  pointer-events: none;
+}
+.ring-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 1;
+}
+.ring-center .val { font-size: 20px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+.ring-center .unit { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+.ring-card h3 { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); font-weight: 600; }
+.ring-card .delta { font-size: 12px; margin-top: 4px; font-weight: 600; }
+.delta.under { color: var(--warn); }
+.delta.over-bad { color: var(--danger); }
+.delta.over-good, .delta.on-track { color: var(--ok); }
+
+/* Macro strip */
+.macro-strip, .insight {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+.macro-strip h3, .section-head {
+  font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--text-muted); font-weight: 600; margin-bottom: 10px;
+}
+.macro-nums {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  margin-bottom: 10px;
+}
+.macro-nums div strong { display: block; font-size: 18px; font-weight: 700; }
+.macro-nums div span { font-size: 12px; color: var(--text-muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 12px; color: var(--text-muted); }
+.legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.split {
+  display: flex; height: 10px; border-radius: 99px; overflow: hidden;
+  background: var(--surface-3);
+}
+.split span { height: 100%; transition: width 0.5s ease; }
+.insight { display: flex; gap: 12px; align-items: flex-start; }
+.insight .badge {
+  flex-shrink: 0; width: 36px; height: 36px; border-radius: 10px;
+  display: grid; place-items: center; font-size: 16px;
+  background: var(--accent-soft);
+}
+.insight p { font-size: 14px; color: var(--text); }
+.insight p em { font-style: normal; color: var(--accent); font-weight: 600; }
+
+/* Log */
+.section-title {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin: 8px 0 10px;
+}
+.section-title h2 { font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
+.section-title span { font-size: 12px; color: var(--text-muted); }
+.log-list { display: flex; flex-direction: column; gap: 8px; }
+.log-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 12px;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 12px 12px 14px;
+  animation: rise 0.3s ease;
+}
+.log-row.just-added { box-shadow: 0 0 0 2px var(--accent); }
+.log-meta { min-width: 0; }
+.log-meta h4 { font-size: 14.5px; font-weight: 600; line-height: 1.25; }
+.log-meta p { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.cat-dot {
+  display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+  margin-right: 6px; vertical-align: middle;
+}
+.row-actions { display: flex; align-items: center; gap: 6px; }
+.stepper {
+  display: flex; align-items: center; gap: 0;
+  background: var(--surface-2);
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+.stepper button {
+  width: 32px; height: 32px; font-size: 16px; color: var(--text);
+}
+.stepper .qty { min-width: 28px; text-align: center; font-weight: 650; font-size: 13px; }
+.ghost {
+  width: 32px; height: 32px; border-radius: 8px; color: var(--text-muted);
+  display: grid; place-items: center;
+}
+.ghost:hover { background: var(--danger-soft); color: var(--danger); }
+.add-bar { margin: 14px 0 8px; display: flex; gap: 8px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 12px; padding: 12px 16px; font-weight: 650; font-size: 14px;
+  transition: transform 0.12s, background 0.15s, opacity 0.15s;
+}
+.btn:active { transform: scale(0.98); }
+.btn-primary { background: var(--accent); color: #1A140E; flex: 1; }
+.btn-primary:hover { filter: brightness(1.05); }
+.btn-secondary { background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text); }
+.btn-danger { background: var(--danger-soft); color: var(--danger); }
+.btn-ghost { color: var(--accent); }
+.empty {
+  text-align: center; padding: 36px 16px; color: var(--text-muted);
+  background: var(--surface); border: 1px dashed var(--border-strong); border-radius: var(--radius);
+}
+.empty strong { display: block; color: var(--text); margin-bottom: 4px; font-size: 16px; }
+
+/* Library cards */
+.filters { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 12px; -webkit-overflow-scrolling: touch; }
+.chip {
+  flex-shrink: 0; border-radius: 999px; padding: 7px 12px;
+  background: var(--surface); border: 1px solid var(--border);
+  font-size: 13px; font-weight: 600; color: var(--text-muted);
+}
+.chip.active { background: var(--accent); color: #1A140E; border-color: transparent; }
+.search {
+  margin-bottom: 12px; position: relative;
+}
+.search input { padding-left: 38px; }
+.search .ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-faint); pointer-events: none; }
+.cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+@media (min-width: 640px) {
+  .cards { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 900px) {
+  .cards.library-grid { grid-template-columns: 1fr 1fr 1fr; }
+}
+.food-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  text-align: left;
+  display: flex; flex-direction: column; gap: 8px;
+  transition: transform 0.12s, border-color 0.15s, background 0.15s;
+  width: 100%;
+}
+.food-card:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.food-card:active { transform: scale(0.99); }
+.food-card header { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.food-card h4 { font-size: 15px; font-weight: 650; line-height: 1.3; }
+.pill {
+  font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700;
+  padding: 3px 7px; border-radius: 999px; flex-shrink: 0;
+}
+.pill.recipe { background: var(--accent-soft); color: var(--accent); }
+.pill.snack { background: var(--fat-soft); color: var(--fat); }
+.pill.drink { background: var(--carb-soft); color: var(--carb); }
+.pill.beer { background: rgba(212, 162, 74, 0.18); color: var(--beer); }
+.macros-mini { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--text-muted); }
+.macros-mini b { color: var(--text); font-weight: 650; }
+.card-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; gap: 8px; }
+.card-foot .serving { font-size: 12px; color: var(--text-faint); }
+
+/* Week */
+.week-avgs {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px;
+}
+.stat {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px;
+}
+.stat span { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); font-weight: 600; }
+.stat strong { display: block; font-size: 22px; margin-top: 4px; letter-spacing: -0.03em; }
+.week-row {
+  display: grid; grid-template-columns: 72px 1fr auto; gap: 10px; align-items: center;
+  padding: 10px 0; border-bottom: 1px solid var(--border); cursor: pointer;
+  width: 100%; text-align: left; color: inherit;
+}
+.week-row.is-selected .wday { color: var(--accent); }
+.week-row .wday { font-weight: 650; font-size: 13px; }
+.week-row .wdate { font-size: 11px; color: var(--text-muted); }
+.bars-col { display: flex; flex-direction: column; gap: 5px; }
+.hbar { height: 8px; background: var(--surface-3); border-radius: 99px; overflow: hidden; }
+.hbar > i { display: block; height: 100%; border-radius: 99px; }
+.week-nums { text-align: right; font-size: 12px; color: var(--text-muted); }
+.week-nums b { display: block; color: var(--text); font-size: 14px; }
+
+/* Pantry */
+.pantry-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  padding: 14px 16px; margin-bottom: 10px;
+}
+.pantry-card h4 { font-size: 16px; }
+.pantry-card .amt { color: var(--accent); font-weight: 650; margin-top: 4px; }
+.pantry-card p { font-size: 13px; color: var(--text-muted); margin-top: 6px; }
+.expiry { display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 650; padding: 3px 8px; border-radius: 999px; }
+.expiry.ok { background: var(--protein-soft); color: var(--protein); }
+.expiry.soon { background: var(--accent-soft); color: var(--accent); }
+.expiry.expired { background: var(--danger-soft); color: var(--danger); }
+
+/* Tab bar */
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  background: color-mix(in srgb, var(--bg-soft) 88%, transparent);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border);
+  padding: 6px 8px calc(6px + var(--safe-b));
+}
+.tabbar button {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 6px 0; font-size: 11px; font-weight: 600; color: var(--text-faint);
+}
+.tabbar button.active { color: var(--accent); }
+.tabbar svg { width: 22px; height: 22px; }
+
+/* Modals / sheet */
+.overlay {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex; align-items: flex-end; justify-content: center;
+  animation: fade 0.2s ease;
+}
+@media (min-width: 720px) {
+  .overlay { align-items: center; padding: 24px; }
+  .sheet { max-width: 520px; border-radius: 20px !important; max-height: min(86vh, 860px) !important; }
+}
+.sheet {
+  background: var(--bg-soft);
+  width: 100%;
+  max-height: min(92vh, 900px);
+  border-radius: 20px 20px 0 0;
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow);
+  display: flex; flex-direction: column;
+  animation: slide 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+}
+.sheet-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 16px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.sheet-head h2 { font-size: 18px; }
+.sheet-body { overflow: auto; padding: 14px 16px 24px; -webkit-overflow-scrolling: touch; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.form-grid .full { grid-column: 1 / -1; }
+.recipe-steps { padding-left: 18px; }
+.recipe-steps li { margin: 0 0 8px; }
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--tabbar-h) + var(--safe-b) + 16px);
+  transform: translateX(-50%);
+  background: var(--text); color: var(--bg);
+  padding: 10px 16px; border-radius: 999px; font-weight: 650; font-size: 13px;
+  z-index: 80; box-shadow: var(--shadow); animation: fade 0.2s ease;
+  white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis;
+}
+.menu {
+  position: absolute; right: 0; top: 46px; z-index: 40;
+  background: var(--surface); border: 1px solid var(--border-strong);
+  border-radius: 12px; min-width: 200px; box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.menu button {
+  display: block; width: 100%; text-align: left; padding: 11px 14px; font-size: 14px;
+}
+.menu button:hover { background: var(--surface-2); }
+.header-actions { position: relative; }
+
+@media (min-width: 721px) {
+  .tabbar {
+    position: sticky;
+    top: 0;
+    bottom: auto;
+    left: auto;
+    right: auto;
+    grid-template-columns: repeat(4, 1fr);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    border-top: none;
+    border-bottom: 1px solid var(--border);
+    padding: 2px 0 0;
+    margin: 0 0 8px;
+  }
+  .tabbar button {
+    flex-direction: row;
+    gap: 8px;
+    padding: 10px 8px 12px;
+    font-size: 13px;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .tabbar button.active { border-bottom-color: var(--accent); }
+  .app { padding-bottom: 48px; }
+  .ring-wrap { width: 124px; height: 124px; }
+  .ring-center .val { font-size: 24px; }
+  .toast { bottom: 24px; }
+}
+
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slide { from { transform: translateY(24px); opacity: 0.6; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+.est { font-size: 10px; color: var(--text-faint); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.note {
+  font-size: 13px; color: var(--text-muted); background: var(--surface);
+  border-left: 3px solid var(--accent); padding: 10px 12px; border-radius: 0 10px 10px 0;
+  margin: 12px 0;
+}
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "gabes-kitchen:data";
+  var SEED_VERSION = 1;
+  var TARGETS = { kcal: 1700, protein: 150, fiberMin: 25, fiberMax: 30 };
+  var CIRC = 2 * Math.PI * 48; // r=48
+
+  var CATEGORIES = [
+    { id: "all", label: "All" },
+    { id: "recipe", label: "Recipes" },
+    { id: "snack", label: "Snacks / Packaged" },
+    { id: "drink", label: "Drinks" },
+    { id: "beer", label: "Beer" }
+  ];
+
+  var CAT_LABEL = {
+    recipe: "Recipe",
+    snack: "Snack",
+    drink: "Drink",
+    beer: "Beer"
+  };
+
+  /* ========== SEED DATA (edit this block when shipping a new version) ========== */
+  var SEED = {
+    version: SEED_VERSION,
+    generatedAt: "2026-12-06",
+    foods: [
+      {
+        id: "recipe-blood-orange-chicken-basmati",
+        name: "Blood Orange Pineapple Chicken + Basmati",
+        category: "recipe",
+        servingLabel: "8 oz chicken + 5 oz (1 cup) cooked basmati",
+        kcal: 615, protein: 61, carbs: 46, fat: 19, fiber: 0.5,
+        ingredients: "8 oz (227 g) cooked boneless skinless chicken thighs, Save Mart blood orange pineapple marinade.\n5 oz (142 g / 1 cup) cooked basmati rice, stored separately.",
+        steps: "1. Pour 3/4 cup water or broth into the Instant Pot first. Do not sear.\n2. Add the thighs. Spoon the marinade on top and do not stir — this helps avoid the Burn warning. If the pot looks sticky, scrape the bottom and make sure there is liquid.\n3. Pressure Cook on High for 10 minutes (boneless). Use 14 minutes if bone-in.\n4. Natural release for 10 minutes, then vent.\n5. Check that the chicken is 165°F or higher.\n6. Store the basmati separately. A serving is 8 oz chicken plus 5 oz (1 cup) cooked rice.",
+        notes: "Macros: USDA roasted thigh meat + about 10 g marinade sugar per 8 oz (estimate; Save Mart label not found online) + USDA cooked basmati (121 kcal, 3.5 g protein, 25 g carbs, 0.4 g fat, 0.4 g fiber per 100 g).",
+        estimated: true,
+        source: "USDA + marinade sugar estimate"
+      },
+      {
+        id: "recipe-chicken-only-8oz",
+        name: "Chicken only, 8 oz",
+        category: "recipe",
+        servingLabel: "8 oz cooked blood orange pineapple thighs",
+        kcal: 445, protein: 56, carbs: 11, fat: 19, fiber: 0,
+        notes: "The chicken half of the saved plate (plate 615 minus 5 oz basmati 170). Carbs are mostly the estimated marinade sugar.",
+        estimated: true,
+        source: "Plate minus rice"
+      },
+      {
+        id: "recipe-basmati-half-cup",
+        name: "Cooked basmati, 1/2 cup",
+        category: "recipe",
+        servingLabel: "1/2 cup cooked (~2.5 oz)",
+        kcal: 85, protein: 2.5, carbs: 18, fat: 0.25, fiber: 0.3,
+        notes: "Half of a 5 oz / 1 cup portion (170 kcal, 5 g protein, 36 g carbs, 0.5 g fat, 0.5 g fiber).",
+        estimated: false,
+        source: "USDA cooked basmati, scaled"
+      },
+      {
+        id: "snack-uncrustable",
+        name: "Uncrustable",
+        category: "snack",
+        servingLabel: "1 sandwich",
+        kcal: 320, protein: 8, carbs: 0, fat: 0, fiber: 0,
+        notes: "Calories as reported by Gabe. Protein is an estimate. Carbs, fat, and fiber are unknown — send the wrapper to lock these in. Day totals for carbs/fat will undercount this item until then.",
+        estimated: true,
+        source: "Gabe report + protein estimate"
+      },
+      {
+        id: "drink-nurri-coffee",
+        name: "Nurri Coffee Protein Shake",
+        category: "drink",
+        servingLabel: "11 fl oz can",
+        kcal: 150, protein: 30, carbs: 4, fat: 2.5, fiber: 0,
+        caffeine: 80,
+        notes: "1 g sugar (0 added), 80 mg caffeine. Brand page + Costco recap; full panel from MyFoodData/FatSecret matching the Costco item. Costco Business Delivery listed 5 g carbs and 0 mg caffeine, which conflicts with Costco's own 80 mg caffeine bullet — logged 4 g carbs / 80 mg caffeine. Confirm on the can if needed.",
+        estimated: false,
+        source: "drinknurri.com / Costco / MyFoodData"
+      },
+      {
+        id: "snack-el-monterey-bean-cheese",
+        name: "El Monterey Bean & Cheese Burrito",
+        category: "snack",
+        servingLabel: "1 burrito, 5 oz / 142 g",
+        kcal: 280, protein: 9, carbs: 43, fat: 8, fiber: 3,
+        notes: "8 g fat (1.5 g sat), 1 g sugar (0 added), 430 mg sodium. From the package nutrition label Gabe sent (overrides the Ruiz Foodservice web panel).",
+        estimated: false,
+        source: "Package label"
+      },
+      {
+        id: "snack-greek-yogurt-cup",
+        name: "Greek yogurt, 1 cup",
+        category: "snack",
+        servingLabel: "1 cup",
+        kcal: 130, protein: 23, carbs: 8, fat: 0, fiber: 0,
+        notes: "Calories and protein as logged. Carbs (8 g) and fat (0 g) are typical for plain nonfat Greek yogurt and are estimates until the tub label is logged.",
+        estimated: true,
+        source: "Typical nonfat Greek yogurt"
+      },
+      {
+        id: "snack-whey-scoop",
+        name: "Whey, 1 scoop",
+        category: "snack",
+        servingLabel: "1 scoop",
+        kcal: 120, protein: 24, carbs: 3, fat: 1, fiber: 0,
+        notes: "Typical whey scoop used as a placeholder. Send the powder label to make this exact.",
+        estimated: true,
+        source: "Typical whey estimate"
+      },
+      {
+        id: "beer-farmers-light-12oz",
+        name: "Farmers Light",
+        category: "beer",
+        servingLabel: "12 oz",
+        kcal: 99, protein: 0.5, carbs: 5, fat: 0, fiber: 0,
+        notes: "Per Farmers Brewing.",
+        estimated: false,
+        source: "farmersbrewing.com"
+      },
+      {
+        id: "beer-coors-banquet-12oz",
+        name: "Coors Banquet",
+        category: "beer",
+        servingLabel: "12 oz bottle",
+        kcal: 147, protein: 1, carbs: 11.7, fat: 0, fiber: 0,
+        notes: "5.0% ABV. 1 g sugars, 15 mg sodium. Molson Coors U.S. nutritional information.",
+        estimated: false,
+        source: "coors.com / Molson Coors PDF"
+      }
+    ],
+    days: {
+      "2026-12-05": [
+        { id: "entry-2026-12-05-uncrustable", foodId: "snack-uncrustable", qty: 1, name: "Uncrustable", servingLabel: "1 sandwich", category: "snack", kcal: 320, protein: 8, carbs: 0, fat: 0, fiber: 0, estimated: true },
+        { id: "entry-2026-12-05-plate", foodId: "recipe-blood-orange-chicken-basmati", qty: 1, name: "Blood Orange Pineapple Chicken + Basmati", servingLabel: "8 oz chicken + 5 oz (1 cup) cooked basmati", category: "recipe", kcal: 615, protein: 61, carbs: 46, fat: 19, fiber: 0.5, estimated: true },
+        { id: "entry-2026-12-05-rice", foodId: "recipe-basmati-half-cup", qty: 1, name: "Cooked basmati, 1/2 cup", servingLabel: "1/2 cup cooked (~2.5 oz)", category: "recipe", kcal: 85, protein: 2.5, carbs: 18, fat: 0.25, fiber: 0.3, estimated: false },
+        { id: "entry-2026-12-05-farmers", foodId: "beer-farmers-light-12oz", qty: 5, name: "Farmers Light", servingLabel: "12 oz", category: "beer", kcal: 99, protein: 0.5, carbs: 5, fat: 0, fiber: 0, estimated: false }
+      ],
+      "2026-12-06": [
+        { id: "entry-2026-12-06-plate", foodId: "recipe-blood-orange-chicken-basmati", qty: 1, name: "Blood Orange Pineapple Chicken + Basmati", servingLabel: "8 oz chicken + 5 oz (1 cup) cooked basmati", category: "recipe", kcal: 615, protein: 61, carbs: 46, fat: 19, fiber: 0.5, estimated: true },
+        { id: "entry-2026-12-06-nurri", foodId: "drink-nurri-coffee", qty: 1, name: "Nurri Coffee Protein Shake", servingLabel: "11 fl oz can", category: "drink", kcal: 150, protein: 30, carbs: 4, fat: 2.5, fiber: 0, caffeine: 80, estimated: false },
+        { id: "entry-2026-12-06-burrito", foodId: "snack-el-monterey-bean-cheese", qty: 2, name: "El Monterey Bean & Cheese Burrito", servingLabel: "1 burrito, 5 oz / 142 g", category: "snack", kcal: 280, protein: 9, carbs: 43, fat: 8, fiber: 3, estimated: false },
+        { id: "entry-2026-12-06-coors", foodId: "beer-coors-banquet-12oz", qty: 3, name: "Coors Banquet", servingLabel: "12 oz bottle", category: "beer", kcal: 147, protein: 1, carbs: 11.7, fat: 0, fiber: 0, estimated: false }
+      ]
+    },
+    pantry: [
+      { id: "pantry-basmati", name: "Cooked basmati rice", amount: "~10 oz (~2 cups)", notes: "About two 5 oz portions left after Sunday breakfast. Cooked Dec 5 from 1.5 cups dry (~4.5 cups cooked). Re-weigh to confirm.", location: "Fridge" },
+      { id: "pantry-chicken", name: "Cooked chicken thighs", amount: "~12 oz", notes: "Blood orange pineapple batch, about one to two 8 oz servings left after Sunday breakfast.", location: "Fridge" },
+      { id: "pantry-yogurt", name: "Plain Greek yogurt", amount: "Unopened, 1 container", notes: "About 130 kcal and 23 g protein per cup. Not used on Dec 5 or Dec 6 morning.", location: "Fridge", expires: "2026-12-17" }
+    ]
+  };
+
+  /* ========== helpers ========== */
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function todayISO() {
+    try {
+      return new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Los_Angeles",
+        year: "numeric", month: "2-digit", day: "2-digit"
+      }).format(new Date());
+    } catch (e) {
+      var d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+  }
+  function parseISO(iso) {
+    var p = (iso || "").split("-").map(Number);
+    return new Date(p[0], (p[1] || 1) - 1, p[2] || 1);
+  }
+  function toISO(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function addDays(iso, n) {
+    var d = parseISO(iso);
+    d.setDate(d.getDate() + n);
+    return toISO(d);
+  }
+  function formatLong(iso) {
+    return parseISO(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  }
+  function formatWeekday(iso) {
+    return parseISO(iso).toLocaleDateString("en-US", { weekday: "long" });
+  }
+  function formatShort(iso) {
+    return parseISO(iso).toLocaleDateString("en-US", { weekday: "short" });
+  }
+  function uid(prefix) {
+    return (prefix || "id") + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+  }
+  function showKcal(n) {
+    return Math.round(n).toLocaleString("en-US");
+  }
+  function showMacro(n) {
+    if (!isFinite(n)) return "0";
+    var r = Math.round(Number(n) * 10) / 10;
+    return Number.isInteger(r) ? String(r) : r.toFixed(1);
+  }
+  function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
+  function deepClone(v) { return JSON.parse(JSON.stringify(v)); }
+
+  /* ========== storage / merge ========== */
+  function foodsFromSeed() {
+    var map = {};
+    SEED.foods.forEach(function (f) {
+      map[f.id] = Object.assign({ origin: "seed" }, f);
+    });
+    return map;
+  }
+  function emptyState() {
+    return {
+      seedVersion: SEED_VERSION,
+      theme: "dark",
+      foods: foodsFromSeed(),
+      days: deepClone(SEED.days),
+      pantry: SEED.pantry.map(function (p) { return Object.assign({ origin: "seed" }, p); }),
+      modifiedFoodIds: [],
+      modifiedPantryIds: []
+    };
+  }
+  function mergeWithSeed(local) {
+    var next = {
+      seedVersion: SEED_VERSION,
+      theme: local.theme === "light" ? "light" : "dark",
+      foods: local.foods && typeof local.foods === "object" ? Object.assign({}, local.foods) : {},
+      days: local.days && typeof local.days === "object" ? Object.assign({}, local.days) : {},
+      pantry: Array.isArray(local.pantry) ? local.pantry.slice() : [],
+      modifiedFoodIds: Array.isArray(local.modifiedFoodIds) ? local.modifiedFoodIds.slice() : [],
+      modifiedPantryIds: Array.isArray(local.modifiedPantryIds) ? local.modifiedPantryIds.slice() : []
+    };
+    var modifiedFoods = {};
+    next.modifiedFoodIds.forEach(function (id) { modifiedFoods[id] = true; });
+
+    SEED.foods.forEach(function (sf) {
+      var existing = next.foods[sf.id];
+      if (!existing) {
+        next.foods[sf.id] = Object.assign({ origin: "seed" }, sf);
+      } else if (existing.origin === "user" || modifiedFoods[sf.id]) {
+        // keep the user's copy
+      } else {
+        next.foods[sf.id] = Object.assign({}, existing, sf, { origin: "seed" });
+      }
+    });
+
+    Object.keys(SEED.days).forEach(function (date) {
+      if (!Object.prototype.hasOwnProperty.call(next.days, date)) {
+        next.days[date] = deepClone(SEED.days[date]);
+      }
+    });
+
+    var modifiedPantry = {};
+    next.modifiedPantryIds.forEach(function (id) { modifiedPantry[id] = true; });
+    var localById = {};
+    next.pantry.forEach(function (p) { if (p && p.id) localById[p.id] = p; });
+    var merged = [];
+    var seen = {};
+    SEED.pantry.forEach(function (sp) {
+      seen[sp.id] = true;
+      var lp = localById[sp.id];
+      if (!lp) {
+        merged.push(Object.assign({ origin: "seed" }, sp));
+      } else if (lp.origin === "user" || modifiedPantry[sp.id]) {
+        merged.push(lp);
+      } else {
+        merged.push(Object.assign({}, lp, sp, { origin: "seed" }));
+      }
+    });
+    next.pantry.forEach(function (p) {
+      if (p && p.id && !seen[p.id]) merged.push(p);
+    });
+    next.pantry = merged;
+    return next;
+  }
+  /* Storage is keyed only by STORAGE_KEY, never by file path or name.
+     localStorage first, then IndexedDB, then in-memory. */
+  var IDB_NAME = "gabes-kitchen";
+  var IDB_STORE = "kv";
+  var memoryStore = null;
+  var forceMemoryOnly = false;
+  var storageStatus = { persistent: false, backend: "memory", lastError: null };
+  var lastSavePromise = Promise.resolve();
+
+  function statePayload() {
+    return {
+      seedVersion: state.seedVersion,
+      theme: state.theme,
+      foods: state.foods,
+      days: state.days,
+      pantry: state.pantry,
+      modifiedFoodIds: state.modifiedFoodIds,
+      modifiedPantryIds: state.modifiedPantryIds
+    };
+  }
+
+  function parseSaved(raw) {
+    if (!raw) return null;
+    if (typeof raw === "object") return raw;
+    try {
+      var parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function applyLoaded(parsed) {
+    if (parsed && typeof parsed === "object") state = mergeWithSeed(parsed);
+    else state = emptyState();
+  }
+
+  function canUseLocalStorage() {
+    if (forceMemoryOnly) return false;
+    try {
+      var k = STORAGE_KEY + ":probe";
+      localStorage.setItem(k, "1");
+      var ok = localStorage.getItem(k) === "1";
+      localStorage.removeItem(k);
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function canUseIdb() {
+    if (forceMemoryOnly) return false;
+    try {
+      return typeof indexedDB !== "undefined" && !!indexedDB;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function idbOpen() {
+    return new Promise(function (resolve, reject) {
+      var req;
+      try {
+        req = indexedDB.open(IDB_NAME, 1);
+      } catch (e) {
+        reject(e);
+        return;
+      }
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error || new Error("IndexedDB open failed")); };
+    });
+  }
+
+  function idbGet() {
+    return idbOpen().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(IDB_STORE, "readonly");
+        var req = tx.objectStore(IDB_STORE).get(STORAGE_KEY);
+        req.onsuccess = function () {
+          var val = req.result == null ? null : req.result;
+          try { db.close(); } catch (e) {}
+          resolve(val);
+        };
+        req.onerror = function () {
+          try { db.close(); } catch (e) {}
+          reject(req.error);
+        };
+      });
+    });
+  }
+
+  function idbSet(data) {
+    return idbOpen().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(IDB_STORE, "readwrite");
+        tx.oncomplete = function () { try { db.close(); } catch (e) {} resolve(); };
+        tx.onerror = function () { try { db.close(); } catch (e) {} reject(tx.error); };
+        tx.objectStore(IDB_STORE).put(data, STORAGE_KEY);
+      });
+    });
+  }
+
+  function idbClear() {
+    if (!canUseIdb()) return Promise.resolve();
+    return idbOpen().then(function (db) {
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(IDB_STORE, "readwrite");
+          tx.oncomplete = function () { try { db.close(); } catch (e) {} resolve(); };
+          tx.onerror = function () { try { db.close(); } catch (e) {} resolve(); };
+          tx.objectStore(IDB_STORE).delete(STORAGE_KEY);
+        } catch (e) {
+          try { db.close(); } catch (err) {}
+          resolve();
+        }
+      });
+    });
+  }
+
+  function readLocalStorage() {
+    if (!canUseLocalStorage()) return null;
+    try {
+      return parseSaved(localStorage.getItem(STORAGE_KEY));
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeLocalStorage(data) {
+    if (!canUseLocalStorage()) return false;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      return true;
+    } catch (e) {
+      storageStatus.lastError = e;
+      return false;
+    }
+  }
+
+  function initStorage() {
+    var fromLs = readLocalStorage();
+    if (fromLs) {
+      applyLoaded(fromLs);
+      storageStatus.persistent = true;
+      storageStatus.backend = "localStorage";
+      if (canUseIdb()) idbSet(statePayload()).catch(function () {});
+      return Promise.resolve();
+    }
+    if (canUseIdb()) {
+      return idbGet().then(function (val) {
+        var parsed = parseSaved(val);
+        if (parsed) {
+          applyLoaded(parsed);
+          storageStatus.persistent = true;
+          storageStatus.backend = "idb";
+          if (writeLocalStorage(statePayload())) storageStatus.backend = "localStorage";
+          return;
+        }
+        applyLoaded(null);
+        storageStatus.persistent = true;
+        storageStatus.backend = canUseLocalStorage() ? "localStorage" : "idb";
+      }).catch(function () {
+        applyLoaded(null);
+        if (canUseLocalStorage()) {
+          storageStatus.persistent = true;
+          storageStatus.backend = "localStorage";
+        } else {
+          storageStatus.persistent = false;
+          storageStatus.backend = "memory";
+        }
+      });
+    }
+    applyLoaded(null);
+    if (canUseLocalStorage()) {
+      storageStatus.persistent = true;
+      storageStatus.backend = "localStorage";
+    } else {
+      storageStatus.persistent = false;
+      storageStatus.backend = "memory";
+    }
+    return Promise.resolve();
+  }
+
+  function saveState() {
+    var data = statePayload();
+    memoryStore = data;
+    var lsOk = writeLocalStorage(data);
+    if (lsOk) {
+      storageStatus.persistent = true;
+      storageStatus.backend = "localStorage";
+      ui.saveFlash = "saved";
+    }
+    var tasks = [];
+    if (canUseIdb()) {
+      tasks.push(idbSet(data).then(function () { return "idb"; }).catch(function (e) {
+        storageStatus.lastError = e;
+        return null;
+      }));
+    }
+    lastSavePromise = Promise.all(tasks).then(function (results) {
+      var idbOk = results.indexOf("idb") !== -1;
+      if (lsOk || idbOk) {
+        storageStatus.persistent = true;
+        storageStatus.backend = lsOk ? "localStorage" : "idb";
+        ui.saveFlash = "saved";
+        return true;
+      }
+      storageStatus.persistent = false;
+      storageStatus.backend = "memory";
+      ui.saveFlash = "off";
+      return false;
+    }).then(function (ok) {
+      if (!ok && !forceMemoryOnly) toast("Couldn't save in this browser window.");
+      // Re-render only the indicator if the view is already up, via a light paint
+      var el = document.querySelector('[data-testid="save-indicator"]');
+      var bannerNeeded = !storageStatus.persistent;
+      var banner = document.querySelector('[data-testid="save-banner"]');
+      if (el) updateSaveIndicatorEl(el);
+      if (bannerNeeded && !banner && typeof render === "function") render();
+      return ok;
+    });
+    return lastSavePromise;
+  }
+
+  function updateSaveIndicatorEl(el) {
+    if (!el) return;
+    if (!storageStatus.persistent) {
+      el.className = "save-indicator is-off";
+      el.textContent = "Not saving";
+      el.setAttribute("data-state", "off");
+      return;
+    }
+    if (ui.saveFlash === "saved") {
+      el.className = "save-indicator is-visible";
+      el.textContent = "Saved \u2713";
+      el.setAttribute("data-state", "saved");
+    } else {
+      el.className = "save-indicator";
+      el.textContent = "Saved \u2713";
+      el.setAttribute("data-state", "idle");
+    }
+  }
+
+  function clearAllStorage() {
+    memoryStore = null;
+    try { if (canUseLocalStorage()) localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    return idbClear();
+  }
+
+  /* ========== domain ========== */
+  function dayEntries(date) {
+    return (state.days[date] || []).slice();
+  }
+  function totalsFor(date) {
+    var acc = { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, caffeine: 0, beerKcal: 0, count: 0 };
+    dayEntries(date).forEach(function (e) {
+      var q = Number(e.qty) || 0;
+      acc.kcal += (Number(e.kcal) || 0) * q;
+      acc.protein += (Number(e.protein) || 0) * q;
+      acc.carbs += (Number(e.carbs) || 0) * q;
+      acc.fat += (Number(e.fat) || 0) * q;
+      acc.fiber += (Number(e.fiber) || 0) * q;
+      acc.caffeine += (Number(e.caffeine) || 0) * q;
+      if (e.category === "beer") acc.beerKcal += (Number(e.kcal) || 0) * q;
+      acc.count += 1;
+    });
+    return acc;
+  }
+  function snapshotFromFood(food, qty) {
+    return {
+      id: uid("entry"),
+      foodId: food.id,
+      qty: qty,
+      name: food.name,
+      servingLabel: food.servingLabel || "",
+      category: food.category,
+      kcal: Number(food.kcal) || 0,
+      protein: Number(food.protein) || 0,
+      carbs: Number(food.carbs) || 0,
+      fat: Number(food.fat) || 0,
+      fiber: Number(food.fiber) || 0,
+      caffeine: Number(food.caffeine) || 0,
+      estimated: !!food.estimated
+    };
+  }
+  function addFoodToDay(foodId, qty, date) {
+    var food = state.foods[foodId];
+    if (!food) return null;
+    var d = date || ui.date;
+    if (!state.days[d]) state.days[d] = [];
+    var entry = snapshotFromFood(food, qty);
+    state.days[d].push(entry);
+    saveState();
+    return entry;
+  }
+  function setQty(date, entryId, qty) {
+    var list = state.days[date] || [];
+    var e = list.filter(function (x) { return x.id === entryId; })[0];
+    if (!e) return;
+    e.qty = Math.round(qty * 10) / 10;
+    if (e.qty <= 0) {
+      state.days[date] = list.filter(function (x) { return x.id !== entryId; });
+    }
+    saveState();
+  }
+  function removeEntry(date, entryId) {
+    state.days[date] = (state.days[date] || []).filter(function (x) { return x.id !== entryId; });
+    saveState();
+  }
+  function weekDates(endIso) {
+    var out = [];
+    for (var i = 6; i >= 0; i--) out.push(addDays(endIso, -i));
+    return out;
+  }
+
+  /* ========== UI state ========== */
+  var state = emptyState();
+  var appReady = false;
+  var ui = {
+    date: todayISO(),
+    tab: "today",
+    search: "",
+    category: "all",
+    modal: null,
+    toast: null,
+    menu: false,
+    highlightId: null,
+    confirm: null,
+    saveFlash: null
+  };
+  var toastTimer = null;
+  var highlightTimer = null;
+
+  function toast(msg) {
+    ui.toast = String(msg);
+    render();
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      ui.toast = null;
+      render();
+    }, 2200);
+  }
+  function applyTheme() {
+    document.documentElement.setAttribute("data-theme", state.theme);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", state.theme === "light" ? "#F6F1E8" : "#0E0D0B");
+  }
+
+  /* ========== SVG / bits ========== */
+  function icon(name) {
+    var icons = {
+      sun: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+      moon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 14.3A8.5 8.5 0 1 1 9.7 3 7 7 0 0 0 21 14.3z"/></svg>',
+      more: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg>',
+      close: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+      plus: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>',
+      search: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>',
+      info: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 10v7M12 7h.01"/></svg>',
+      today: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/><path d="M8 14h3"/></svg>',
+      week: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V9l4 6 4-10 4 8 4-4v10H4z"/></svg>',
+      pantry: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h16l-1 12H5L4 8z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg>',
+      library: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="6" height="16" rx="1.5"/><rect x="14" y="4" width="6" height="16" rx="1.5"/></svg>'
+    };
+    return icons[name] || "";
+  }
+
+  var ringPaint = { token: 0, date: null, tab: null };
+  var ringAnimationEnabled = true;
+  var RING_ANIM_MS = 800;
+
+  function prefersReducedMotion() {
+    try {
+      return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function ringMetrics(kind, metricValue, target, mode) {
+    var pct = target > 0 ? Number(metricValue) / target : 0;
+    if (!isFinite(pct) || pct < 0) pct = 0;
+    var first = clamp(pct, 0, 1);
+    var lap = pct > 1 ? clamp(pct - 1, 0, 1) : 0;
+    var over = pct > 1;
+    var met = pct >= 1;
+    var isLimit = mode === "limit";
+    var baseColor, lapColor = "";
+    var glow = false, check = false;
+    if (isLimit) {
+      if (over) {
+        baseColor = "var(--danger)";
+        lapColor = "var(--ring-over-lap)";
+      } else {
+        baseColor = "var(--accent)";
+      }
+    } else if (met) {
+      baseColor = "var(--ok)";
+      if (over) lapColor = "var(--ring-goal-lap)";
+      glow = true;
+      check = true;
+    } else {
+      baseColor = kind === "fiber" ? "var(--fiber)" : "var(--protein)";
+    }
+    return { pct: pct, first: first, lap: lap, over: over, met: met, baseColor: baseColor, lapColor: lapColor, glow: glow, check: check };
+  }
+
+  function ringCheckHtml(kind) {
+    return '<span class="ring-check" data-testid="ring-check-' + kind + '" aria-hidden="true">' +
+      '<svg viewBox="0 0 16 16" width="12" height="12"><path d="M3.2 8.2l3.2 3.2 6.4-6.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      "</span>";
+  }
+
+  function ringPathLen(el) {
+    var pl = el.getAttribute("pathLength");
+    if (pl) {
+      var n = parseFloat(pl);
+      if (n && isFinite(n)) return n;
+    }
+    try {
+      var len = el.getTotalLength();
+      if (len && isFinite(len)) return len;
+    } catch (e) {}
+    return CIRC;
+  }
+
+  function animateDash(el, token, duration, delay) {
+    var from = parseFloat(el.getAttribute("data-path-len")) || 100;
+    var to = parseFloat(el.getAttribute("data-target-offset"));
+    if (!isFinite(to)) return;
+    var startAt = performance.now() + (delay || 0);
+    function frame(now) {
+      if (token !== ringPaint.token) return;
+      if (now < startAt) {
+        requestAnimationFrame(frame);
+        return;
+      }
+      var t = Math.min(1, (now - startAt) / duration);
+      var eased = 1 - Math.pow(1 - t, 3);
+      el.style.strokeDashoffset = String(from + (to - from) * eased);
+      if (t < 1) requestAnimationFrame(frame);
+      else el.style.strokeDashoffset = String(to);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function paintRings() {
+    var svgs = document.querySelectorAll("[data-ring]");
+    if (!svgs.length) {
+      ringPaint.tab = ui.tab;
+      return;
+    }
+    var token = ++ringPaint.token;
+    var shouldAnimate = ringAnimationEnabled && !prefersReducedMotion() &&
+      (ringPaint.date !== ui.date || ringPaint.tab !== "today");
+    ringPaint.date = ui.date;
+    ringPaint.tab = ui.tab;
+
+    function prep(el, pct) {
+      if (!el) return;
+      var len = ringPathLen(el);
+      var target = len * (1 - clamp(pct, 0, 1));
+      el.style.fill = "none";
+      el.style.strokeDasharray = String(len) + " " + String(len);
+      el.setAttribute("data-path-len", String(len));
+      el.setAttribute("data-target-offset", String(target));
+      if (shouldAnimate) el.style.strokeDashoffset = String(len);
+      else el.style.strokeDashoffset = String(target);
+    }
+
+    for (var i = 0; i < svgs.length; i++) {
+      var svg = svgs[i];
+      var firstPct = parseFloat(svg.getAttribute("data-first")) || 0;
+      var lapPct = parseFloat(svg.getAttribute("data-lap")) || 0;
+      prep(svg.querySelector(".ring-base"), firstPct);
+      prep(svg.querySelector(".ring-lap"), lapPct);
+    }
+
+    requestAnimationFrame(function () {
+      if (token !== ringPaint.token) return;
+      requestAnimationFrame(function () {
+        if (token !== ringPaint.token) return;
+        for (var j = 0; j < svgs.length; j++) {
+          var s = svgs[j];
+          var base = s.querySelector(".ring-base");
+          var lap = s.querySelector(".ring-lap");
+          if (shouldAnimate) {
+            if (base) animateDash(base, token, RING_ANIM_MS, 0);
+            if (lap) animateDash(lap, token, 600, 280);
+          } else {
+            if (base) base.style.strokeDashoffset = base.getAttribute("data-target-offset");
+            if (lap) lap.style.strokeDashoffset = lap.getAttribute("data-target-offset");
+          }
+        }
+      });
+    });
+  }
+
+  function calStatus(kcal) {
+    var d = Math.round(kcal) - TARGETS.kcal;
+    if (d > 0) return { cls: "over-bad", text: d + " over " + showKcal(TARGETS.kcal) };
+    if (d < 0) return { cls: "under", text: Math.abs(d) + " under" };
+    return { cls: "on-track", text: "On target" };
+  }
+  function proteinStatus(p) {
+    var left = Math.round((TARGETS.protein - p) * 10) / 10;
+    if (left > 0) return { cls: "under", text: showMacro(left) + " g short" };
+    if (left < 0) return { cls: "over-good", text: showMacro(-left) + " g over goal" };
+    return { cls: "on-track", text: "Goal hit" };
+  }
+  function fiberStatus(f) {
+    if (f < TARGETS.fiberMin) return { cls: "under", text: showMacro(TARGETS.fiberMin - f) + " g to 25" };
+    if (f <= TARGETS.fiberMax) return { cls: "on-track", text: "In the 25–30 g range" };
+    return { cls: "over-good", text: "Above 30 g" };
+  }
+
+  /* ========== views ========== */
+  function renderToday() {
+    var t = totalsFor(ui.date);
+    var cal = calStatus(t.kcal);
+    var pro = proteinStatus(t.protein);
+    var fib = fiberStatus(t.fiber);
+    var pCal = t.protein * 4, cCal = t.carbs * 4, fCal = t.fat * 9;
+    var macroSum = pCal + cCal + fCal;
+    var entries = dayEntries(ui.date);
+    var isToday = ui.date === todayISO();
+
+    var html = "";
+    html += dateNavHtml();
+    html += '<div class="rings" data-testid="rings">';
+    html += ringCard("kcal", "Calories", showKcal(t.kcal), "kcal", t.kcal, TARGETS.kcal, "limit", cal, "kcal-value", "kcal-delta");
+    html += ringCard("protein", "Protein", showMacro(t.protein), "g", t.protein, TARGETS.protein, "goal", pro, "protein-value", "protein-delta");
+    html += ringCard("fiber", "Fiber", showMacro(t.fiber), "g", t.fiber, TARGETS.fiberMin, "goal", fib, "fiber-value", "fiber-delta");
+    html += "</div>";
+
+    html += '<div class="macro-strip">';
+    html += '<h3>Carbs &amp; fat</h3>';
+    html += '<div class="macro-nums">';
+    html += '<div><strong class="num" data-testid="carbs-value">' + showMacro(t.carbs) + " g</strong><span>Carbs</span></div>";
+    html += '<div><strong class="num" data-testid="fat-value">' + showMacro(t.fat) + " g</strong><span>Fat</span></div>";
+    html += "</div>";
+    html += '<div class="split" aria-hidden="true">';
+    html += '<span style="width:' + (macroSum ? (pCal / macroSum * 100) : 0) + '%;background:var(--protein)"></span>';
+    html += '<span style="width:' + (macroSum ? (cCal / macroSum * 100) : 0) + '%;background:var(--carb)"></span>';
+    html += '<span style="width:' + (macroSum ? (fCal / macroSum * 100) : 0) + '%;background:var(--fat)"></span>';
+    html += "</div>";
+    html += '<div class="legend"><span><i style="background:var(--protein)"></i>Protein</span><span><i style="background:var(--carb)"></i>Carbs</span><span><i style="background:var(--fat)"></i>Fat</span></div>';
+    html += "</div>";
+
+    if (t.beerKcal > 0 && t.kcal > 0) {
+      var pct = Math.round(t.beerKcal / t.kcal * 100);
+      html += '<div class="insight"><div class="badge">🍺</div><p><em>' + showKcal(t.beerKcal) + " calories</em> from beer — " + pct + "% of the day." +
+        (t.caffeine ? " Also " + Math.round(t.caffeine) + " mg caffeine." : "") + "</p></div>";
+    } else if (t.caffeine) {
+      html += '<div class="insight"><div class="badge">☕️</div><p>' + Math.round(t.caffeine) + " mg caffeine so far.</p></div>";
+    }
+
+    html += '<div class="section-title"><h2>What I ate</h2><span>' + (isToday ? "Today" : formatLong(ui.date)) + " · " + entries.length + (entries.length === 1 ? " item" : " items") + "</span></div>";
+    if (!entries.length) {
+      html += '<div class="empty"><strong>Nothing logged yet</strong>Tap Add food to start this day.</div>';
+    } else {
+      html += '<div class="log-list" data-testid="log-list">';
+      entries.forEach(function (e) {
+        var kcal = (e.kcal || 0) * e.qty;
+        var p = (e.protein || 0) * e.qty;
+        var added = e.id === ui.highlightId ? " just-added" : "";
+        html += '<div class="log-row' + added + '" data-entry-id="' + esc(e.id) + '">';
+        html += '<div class="log-meta"><h4><span class="cat-dot" style="background:var(--' + (e.category === "beer" ? "beer" : e.category === "drink" ? "carb" : e.category === "recipe" ? "accent" : "fat") + ')"></span>' + esc(e.name) + (e.estimated ? ' <span class="est">est</span>' : "") + "</h4>";
+        html += "<p>" + esc(e.servingLabel || "1 serving") + " · <span class='num'>" + showKcal(kcal) + " cal</span> · " + showMacro(p) + " g protein</p></div>";
+        html += '<div class="row-actions">';
+        html += '<div class="stepper">';
+        html += '<button type="button" data-action="qty-dec" data-id="' + esc(e.id) + '" aria-label="Decrease">−</button>';
+        html += '<span class="qty num" data-testid="qty-' + esc(e.id) + '">' + showMacro(e.qty) + "</span>";
+        html += '<button type="button" data-action="qty-inc" data-id="' + esc(e.id) + '" aria-label="Increase">+</button>';
+        html += "</div>";
+        html += '<button type="button" class="ghost" data-action="edit-entry" data-id="' + esc(e.id) + '" title="Edit">✎</button>';
+        html += '<button type="button" class="ghost" data-action="remove-entry" data-id="' + esc(e.id) + '" aria-label="Remove">×</button>';
+        html += "</div></div>";
+      });
+      html += "</div>";
+    }
+    html += '<div class="add-bar">';
+    html += '<button type="button" class="btn btn-primary" data-action="open-add" data-testid="add-food-btn">' + icon("plus") + " Add food</button>";
+    html += "</div>";
+    return html;
+  }
+
+  function ringCard(kind, label, value, unit, metricValue, target, mode, status, valueTest, deltaTest) {
+    var m = ringMetrics(kind, metricValue, target, mode);
+    var svg = '<svg viewBox="0 0 120 120" aria-hidden="true" class="ring-svg" data-testid="ring-' + kind + '" data-ring="' + kind +
+      '" data-first="' + m.first.toFixed(4) + '" data-lap="' + m.lap.toFixed(4) + '" data-mode="' + mode + '" data-met="' + (m.met ? "1" : "0") + '">' +
+      '<circle class="ring-bg" cx="60" cy="60" r="48"></circle>' +
+      '<circle class="ring-base" cx="60" cy="60" r="48" pathLength="100" stroke="' + m.baseColor + '"></circle>' +
+      (m.lap > 0 ? '<circle class="ring-lap" cx="60" cy="60" r="48" pathLength="100" stroke="' + m.lapColor + '"></circle>' : "") +
+      "</svg>";
+    return '<div class="ring-card"><div class="ring-wrap' + (m.glow ? " is-goal" : "") + '">' + svg +
+      (m.check ? ringCheckHtml(kind) : "") +
+      '<div class="ring-center"><div class="val num" data-testid="' + valueTest + '">' + esc(value) + "</div>" +
+      '<div class="unit">' + esc(unit) + "</div></div></div>" +
+      "<h3>" + esc(label) + "</h3>" +
+      '<div class="delta ' + status.cls + '" data-testid="' + deltaTest + '">' + esc(status.text) + "</div></div>";
+  }
+
+  function dateNavHtml() {
+    var isToday = ui.date === todayISO();
+    return '<div class="date-nav">' +
+      '<button type="button" class="nav-arrow" data-action="prev-day" aria-label="Previous day">‹</button>' +
+      '<div class="date-main">' +
+        '<div class="dow">' + esc(formatWeekday(ui.date)) + (isToday ? " · Today" : "") + "</div>" +
+        '<div class="dlabel" data-testid="date-label">' + esc(formatLong(ui.date)) + "</div>" +
+        '<input type="date" data-action="pick-date" data-testid="date-input" value="' + esc(ui.date) + '" aria-label="Choose date">' +
+      "</div>" +
+      '<button type="button" class="nav-arrow" data-action="next-day" aria-label="Next day">›</button>' +
+      (isToday ? "" : '<button type="button" class="jump-today" data-action="jump-today">Today</button>') +
+      "</div>";
+  }
+
+  function foodMatches(f) {
+    if (ui.category !== "all" && f.category !== ui.category) return false;
+    var q = (ui.search || "").trim().toLowerCase();
+    if (!q) return true;
+    return (f.name + " " + (f.servingLabel || "") + " " + (f.notes || "")).toLowerCase().indexOf(q) !== -1;
+  }
+
+  function libraryCardsHtml(opts) {
+    opts = opts || {};
+    var foods = Object.keys(state.foods).map(function (id) { return state.foods[id]; });
+    foods.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    foods = foods.filter(foodMatches);
+    if (!foods.length) {
+      return '<div class="empty"><strong>No matches</strong>Try another search, or add a custom food.</div>';
+    }
+    var html = '<div class="cards library-grid">';
+    foods.forEach(function (f) {
+      html += '<div class="food-card" data-food-id="' + esc(f.id) + '">';
+      html += "<header><h4>" + esc(f.name) + "</h4><span class='pill " + esc(f.category) + "'>" + esc(CAT_LABEL[f.category] || f.category) + "</span></header>";
+      html += '<div class="macros-mini"><span><b>' + showKcal(f.kcal) + "</b> cal</span><span><b>" + showMacro(f.protein) + "</b> P</span><span><b>" + showMacro(f.carbs) + "</b> C</span><span><b>" + showMacro(f.fat) + "</b> F</span><span><b>" + showMacro(f.fiber) + "</b> fi</span>" +
+        (f.estimated ? '<span class="est">est</span>' : "") + "</div>";
+      html += '<div class="card-foot"><span class="serving">' + esc(f.servingLabel || "1 serving") + "</span>";
+      html += '<div style="display:flex;gap:6px">';
+      if (f.steps || f.ingredients || f.notes) {
+        html += '<button type="button" class="btn btn-secondary" style="padding:7px 10px" data-action="food-detail" data-id="' + esc(f.id) + '">Details</button>';
+      }
+      html += '<button type="button" class="btn btn-primary" style="padding:7px 12px" data-action="add-food" data-id="' + esc(f.id) + '" data-testid="add-' + esc(f.id) + '">Add</button>';
+      if (opts.manage) {
+        html += '<button type="button" class="btn btn-secondary" style="padding:7px 10px" data-action="edit-food" data-id="' + esc(f.id) + '">Edit</button>';
+      }
+      html += "</div></div></div>";
+    });
+    html += "</div>";
+    return html;
+  }
+
+  function filterBarHtml() {
+    var html = '<div class="search"><span class="ico">' + icon("search") + "</span>";
+    html += '<input type="search" placeholder="Search foods and recipes" value="' + esc(ui.search) + '" data-action="search" data-testid="library-search" autocomplete="off">';
+    html += '</div><div class="filters">';
+    CATEGORIES.forEach(function (c) {
+      html += '<button type="button" class="chip' + (ui.category === c.id ? " active" : "") + '" data-action="filter" data-id="' + c.id + '">' + esc(c.label) + "</button>";
+    });
+    html += "</div>";
+    return html;
+  }
+
+  function renderLibrary() {
+    var html = '<div class="section-title" style="margin-top:8px"><h2>Library</h2><span>' + Object.keys(state.foods).length + " saved</span></div>";
+    html += '<p style="color:var(--text-muted);font-size:13px;margin:-4px 0 12px">Tap Add to log it on ' + esc(formatLong(ui.date)) + ". New recipes you send me get baked into the next file and merge in without wiping your days.</p>";
+    html += '<div class="add-bar" style="margin-top:0">';
+    html += '<button type="button" class="btn btn-primary" data-action="new-food">Custom food</button>';
+    html += '<button type="button" class="btn btn-secondary" data-action="new-recipe">Add recipe</button>';
+    html += "</div>";
+    html += filterBarHtml();
+    html += libraryCardsHtml({ manage: true });
+    return html;
+  }
+
+  function renderWeek() {
+    var days = weekDates(ui.date);
+    var logged = [];
+    days.forEach(function (d) {
+      var t = totalsFor(d);
+      if ((state.days[d] || []).length) logged.push(t);
+    });
+    var n = logged.length || 0;
+    var avg = function (key) {
+      if (!n) return 0;
+      return logged.reduce(function (s, t) { return s + t[key]; }, 0) / n;
+    };
+    var html = '<div class="section-title" style="margin-top:8px"><h2>Last 7 days</h2><span>Ending ' + esc(formatLong(ui.date)) + "</span></div>";
+    html += '<div class="week-avgs">';
+    html += '<div class="stat"><span>Avg calories</span><strong class="num" data-testid="week-avg-kcal">' + (n ? showKcal(avg("kcal")) : "—") + "</strong></div>";
+    html += '<div class="stat"><span>Avg protein</span><strong class="num" data-testid="week-avg-protein">' + (n ? showMacro(avg("protein")) + " g" : "—") + "</strong></div>";
+    html += '<div class="stat"><span>Avg fiber</span><strong class="num">' + (n ? showMacro(avg("fiber")) + " g" : "—") + "</strong></div>";
+    html += "</div>";
+    html += '<p style="color:var(--text-muted);font-size:13px;margin-bottom:10px">' + n + " of 7 days logged" + (n ? " · averages use logged days only" : "") + ". Tap a day to open it.</p>";
+    days.forEach(function (d) {
+      var t = totalsFor(d);
+      var has = (state.days[d] || []).length > 0;
+      var calW = has ? clamp(t.kcal / TARGETS.kcal * 100, 0, 100) : 0;
+      var pW = has ? clamp(t.protein / TARGETS.protein * 100, 0, 100) : 0;
+      var calColor = t.kcal > TARGETS.kcal ? "var(--danger)" : "var(--accent)";
+      var pColor = t.protein >= TARGETS.protein ? "var(--ok)" : "var(--protein)";
+      html += '<button type="button" class="week-row' + (d === ui.date ? " is-selected" : "") + '" data-action="open-date" data-id="' + d + '">';
+      html += '<div><div class="wday">' + esc(formatShort(d)) + (d === todayISO() ? " · Today" : "") + '</div><div class="wdate">' + esc(formatLong(d).replace(/, \d{4}$/, "")) + "</div></div>";
+      html += '<div class="bars-col">';
+      html += '<div class="hbar" title="Calories"><i style="width:' + calW + "%;background:" + calColor + '"></i></div>';
+      html += '<div class="hbar" title="Protein"><i style="width:' + pW + "%;background:" + pColor + '"></i></div>';
+      html += "</div>";
+      html += '<div class="week-nums">' + (has ? "<b class='num'>" + showKcal(t.kcal) + "</b>" + showMacro(t.protein) + " g P" : "<span>No log</span>") + "</div>";
+      html += "</button>";
+    });
+    return html;
+  }
+
+  function expiryBadge(iso) {
+    if (!iso) return "";
+    var today = parseISO(todayISO());
+    var exp = parseISO(iso);
+    var days = Math.round((exp - today) / 86400000);
+    var cls = days < 0 ? "expired" : days <= 7 ? "soon" : "ok";
+    var label = days < 0 ? "Expired " + formatLong(iso) : days === 0 ? "Expires today" : "Good until " + formatLong(iso) + " · " + days + "d";
+    return '<span class="expiry ' + cls + '">' + esc(label) + "</span>";
+  }
+
+  function renderPantry() {
+    var html = '<div class="section-title" style="margin-top:8px"><h2>On hand</h2><button type="button" class="btn btn-ghost" data-action="new-pantry">+ Add item</button></div>';
+    html += '<p style="color:var(--text-muted);font-size:13px;margin:-4px 0 12px">A running leftover list. Edit amounts as you cook or eat through them.</p>';
+    if (!state.pantry.length) {
+      html += '<div class="empty"><strong>Pantry is empty</strong>Add rice, chicken, yogurt, or whatever is on hand.</div>';
+    }
+    state.pantry.forEach(function (p) {
+      html += '<div class="pantry-card">';
+      html += "<h4>" + esc(p.name) + "</h4>";
+      html += '<div class="amt">' + esc(p.amount || "") + (p.location ? " · " + esc(p.location) : "") + "</div>";
+      if (p.notes) html += "<p>" + esc(p.notes) + "</p>";
+      html += expiryBadge(p.expires);
+      html += '<div class="tools">';
+      html += '<button type="button" class="btn btn-secondary" data-action="edit-pantry" data-id="' + esc(p.id) + '">Edit</button>';
+      html += '<button type="button" class="btn btn-danger" data-action="remove-pantry" data-id="' + esc(p.id) + '">Remove</button>';
+      html += "</div></div>";
+    });
+    return html;
+  }
+
+  function modalHtml() {
+    if (ui.confirm) {
+      return '<div class="overlay" data-action="close-confirm"><div class="sheet" style="max-width:400px;margin:16px" data-stop="1"><div class="sheet-head"><h2>Confirm</h2><button type="button" class="icon-btn" data-action="close-confirm" aria-label="Close">' + icon("close") + "</button></div>" +
+        '<div class="sheet-body"><p style="margin-bottom:16px">' + esc(ui.confirm.message) + "</p>" +
+        '<div class="add-bar"><button type="button" class="btn btn-danger" data-action="confirm-yes">Yes, continue</button>' +
+        '<button type="button" class="btn btn-secondary" data-action="close-confirm">Cancel</button></div></div></div></div>';
+    }
+    var m = ui.modal;
+    if (!m) return "";
+    if (m.type === "add-sheet") {
+      return '<div class="overlay" data-action="close-modal"><div class="sheet" data-stop="1"><div class="sheet-head"><h2>Add to ' + esc(formatLong(ui.date)) + '</h2><button type="button" class="icon-btn" data-action="close-modal" aria-label="Close">' + icon("close") + "</button></div>" +
+        '<div class="sheet-body">' +
+        '<div class="add-bar" style="margin-top:0"><button type="button" class="btn btn-secondary" data-action="new-food">Custom food</button><button type="button" class="btn btn-secondary" data-action="new-recipe">New recipe</button></div>' +
+        filterBarHtml() + libraryCardsHtml() +
+        "</div></div></div>";
+    }
+    if (m.type === "food-form" || m.type === "recipe-form" || m.type === "edit-food") {
+      var f = m.foodId ? state.foods[m.foodId] : null;
+      var isRecipe = m.type === "recipe-form" || (f && (f.steps || f.ingredients || f.category === "recipe") && m.type !== "food-form");
+      if (m.type === "recipe-form") isRecipe = true;
+      var title = m.type === "edit-food" ? "Edit food" : isRecipe ? "Add recipe" : "Add custom food";
+      var name = f ? f.name : "";
+      var serving = f ? (f.servingLabel || "") : isRecipe ? "1 serving" : "1 serving";
+      var cat = f ? f.category : isRecipe ? "recipe" : "snack";
+      return '<div class="overlay" data-action="close-modal"><div class="sheet" data-stop="1"><div class="sheet-head"><h2>' + title + '</h2><button type="button" class="icon-btn" data-action="close-modal" aria-label="Close">' + icon("close") + "</button></div>" +
+        '<div class="sheet-body"><form data-action="save-food" data-mode="' + esc(m.type) + '" data-id="' + esc(m.foodId || "") + '">' +
+        '<div class="form-grid">' +
+        '<div class="full"><label for="f-name">Name</label><input id="f-name" name="name" required value="' + esc(name) + '"></div>' +
+        '<div class="full"><label for="f-serving">Serving</label><input id="f-serving" name="servingLabel" value="' + esc(serving) + '"></div>' +
+        '<div class="full"><label for="f-cat">Category</label><select id="f-cat" name="category">' +
+        ["recipe", "snack", "drink", "beer"].map(function (c) {
+          return '<option value="' + c + '"' + (cat === c ? " selected" : "") + ">" + esc(CAT_LABEL[c]) + "</option>";
+        }).join("") + "</select></div>" +
+        field("kcal", "Calories", f ? f.kcal : "", "number") +
+        field("protein", "Protein (g)", f ? f.protein : "", "number") +
+        field("carbs", "Carbs (g)", f ? f.carbs : "", "number") +
+        field("fat", "Fat (g)", f ? f.fat : "", "number") +
+        field("fiber", "Fiber (g)", f ? f.fiber : "", "number") +
+        (isRecipe ? '<div class="full"><label for="f-ing">Ingredients</label><textarea id="f-ing" name="ingredients">' + esc(f && f.ingredients || "") + "</textarea></div>" : "") +
+        (isRecipe ? '<div class="full"><label for="f-steps">Steps</label><textarea id="f-steps" name="steps" style="min-height:140px">' + esc(f && f.steps || "") + "</textarea></div>" : "") +
+        '<div class="full"><label for="f-notes">Notes</label><textarea id="f-notes" name="notes">' + esc(f && f.notes || "") + "</textarea></div>" +
+        (m.type === "edit-food" ? "" : '<div class="full"><label style="text-transform:none;letter-spacing:0;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text)"><input type="checkbox" name="saveLibrary" checked style="width:auto"> Save to library</label></div>') +
+        (m.type === "edit-food" ? "" : '<div class="full"><label style="text-transform:none;letter-spacing:0;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text)"><input type="checkbox" name="addToday" checked style="width:auto"> Also add to ' + esc(formatLong(ui.date)) + "</label></div>") +
+        "</div>" +
+        '<div class="add-bar"><button type="submit" class="btn btn-primary">Save</button>' +
+        (m.type === "edit-food" && f && f.origin === "user" ? '<button type="button" class="btn btn-danger" data-action="delete-food" data-id="' + esc(f.id) + '">Delete from library</button>' : "") +
+        "</div></form></div></div></div>";
+    }
+    if (m.type === "recipe-detail") {
+      var food = state.foods[m.foodId];
+      if (!food) return "";
+      var steps = (food.steps || "").split("\n").map(function (s) { return s.replace(/^\d+\.\s*/, "").trim(); }).filter(Boolean);
+      var ings = (food.ingredients || "").split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+      var body = "<h3 style='margin-bottom:6px'>" + esc(food.name) + "</h3>";
+      body += '<p style="color:var(--text-muted);margin-bottom:12px">' + esc(food.servingLabel || "") + " · " + showKcal(food.kcal) + " cal · " + showMacro(food.protein) + " g P · " + showMacro(food.carbs) + " g C · " + showMacro(food.fat) + " g F · " + showMacro(food.fiber) + " g fiber</p>";
+      if (ings.length) {
+        body += "<h3 class='section-head'>Ingredients</h3><ul class='recipe-steps'>" + ings.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
+      }
+      if (steps.length) {
+        body += "<h3 class='section-head' style='margin-top:14px'>Instant Pot / method</h3><ol class='recipe-steps'>" + steps.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>";
+      }
+      if (food.notes) body += '<div class="note">' + esc(food.notes) + (food.source ? " · Source: " + esc(food.source) : "") + "</div>";
+      body += '<div class="add-bar"><button type="button" class="btn btn-primary" data-action="add-food" data-id="' + esc(food.id) + '">Add to ' + esc(formatLong(ui.date)) + "</button></div>";
+      return '<div class="overlay" data-action="close-modal"><div class="sheet" data-stop="1"><div class="sheet-head"><h2>Recipe</h2><button type="button" class="icon-btn" data-action="close-modal" aria-label="Close">' + icon("close") + "</button></div><div class='sheet-body'>" + body + "</div></div></div>";
+    }
+    if (m.type === "edit-entry") {
+      var entry = (state.days[ui.date] || []).filter(function (x) { return x.id === m.entryId; })[0];
+      if (!entry) return "";
+      return '<div class="overlay" data-action="close-modal"><div class="sheet" data-stop="1"><div class="sheet-head"><h2>Edit entry</h2><button type="button" class="icon-btn" data-action="close-modal" aria-label="Close">' + icon("close") + "</button></div>" +
+        '<div class="sheet-body"><form data-action="save-entry" data-id="' + esc(entry.id) + '"><div class="form-grid">' +
+        '<div class="full"><label>Name</label><input name="name" value="' + esc(entry.name) + '" required></div>' +
+        field("qty", "Quantity (0.5 steps ok)", entry.qty, "number") +
+        field("kcal", "Calories per 1 serving", entry.kcal, "number") +
+        field("protein", "Protein (g) per serving", entry.protein, "number") +
+        field("carbs", "Carbs (g) per serving", entry.carbs, "number") +
+        field("fat", "Fat (g) per serving", entry.fat, "number") +
+        field("fiber", "Fiber (g) per serving", entry.fiber, "number") +
+        "</div><div class='add-bar'><button type='submit' class='btn btn-primary'>Update</button>" +
+        "<button type='button' class='btn btn-danger' data-action='remove-entry' data-id='" + esc(entry.id) + "'>Remove</button></div></form></div></div></div>";
+    }
+    if (m.type === "edit-pantry" || m.type === "new-pantry") {
+      var p = m.itemId ? state.pantry.filter(function (x) { return x.id === m.itemId; })[0] : null;
+      return '<div class="overlay" data-action="close-modal"><div class="sheet" data-stop="1"><div class="sheet-head"><h2>' + (p ? "Edit item" : "Add to pantry") + '</h2><button type="button" class="icon-btn" data-action="close-modal" aria-label="Close">' + icon("close") + "</button></div>" +
+        '<div class="sheet-body"><form data-action="save-pantry" data-id="' + esc(p ? p.id : "") + '"><div class="form-grid">' +
+        '<div class="full"><label>Name</label><input name="name" required value="' + esc(p ? p.name : "") + '"></div>' +
+        '<div class="full"><label>Amount</label><input name="amount" value="' + esc(p ? p.amount : "") + '" placeholder="e.g. ~10 oz"></div>' +
+        '<div><label>Location</label><input name="location" value="' + esc(p ? p.location : "") + '" placeholder="Fridge"></div>' +
+        '<div><label>Expires</label><input type="date" name="expires" value="' + esc(p && p.expires ? p.expires : "") + '"></div>' +
+        '<div class="full"><label>Notes</label><textarea name="notes">' + esc(p ? p.notes : "") + "</textarea></div>" +
+        "</div><div class='add-bar'><button type='submit' class='btn btn-primary'>Save</button></div></form></div></div></div>";
+    }
+    return "";
+  }
+  function field(name, label, value, type) {
+    var v = value == null || value === "" ? "" : value;
+    return '<div><label for="f-' + name + '">' + esc(label) + '</label><input id="f-' + name + '" name="' + name + '" type="' + (type || "text") + '" step="0.1" inputmode="decimal" value="' + esc(v) + '"></div>';
+  }
+
+  function render() {
+    applyTheme();
+    var root = document.getElementById("app");
+    var body = "";
+    if (ui.tab === "today") body = renderToday();
+    else if (ui.tab === "week") body = renderWeek();
+    else if (ui.tab === "pantry") body = renderPantry();
+    else body = renderLibrary();
+
+    var menu = ui.menu ? '<div class="menu">' +
+      '<button type="button" data-action="export" data-testid="backup-btn">Back up<span class="menu-hint">Download a JSON copy of your log</span></button>' +
+      '<button type="button" data-action="import" data-testid="restore-btn">Restore<span class="menu-hint">Replace this log from a JSON backup</span></button>' +
+      '<button type="button" data-action="reset-seed">Reset to seed data…</button>' +
+      "</div>" : "";
+    var saveInd = '<span class="save-indicator' +
+      (storageStatus.persistent && ui.saveFlash === "saved" ? " is-visible" : "") +
+      (!storageStatus.persistent ? " is-off" : "") +
+      '" data-testid="save-indicator" data-state="' +
+      (!storageStatus.persistent ? "off" : (ui.saveFlash === "saved" ? "saved" : "idle")) + '">' +
+      (storageStatus.persistent ? "Saved \u2713" : "Not saving") + "</span>";
+    var banner = storageStatus.persistent ? "" :
+      '<div class="save-banner" data-testid="save-banner">Saving is off here: open this file in Safari or Chrome from your Files or Downloads to keep your log.</div>';
+
+    root.innerHTML =
+      '<div class="app">' +
+        '<header class="header"><div class="brand"><div class="mark">G</div><div><h1>Gabe\'s Kitchen</h1><p>Charlie\'s food log</p></div></div>' +
+        '<div class="header-actions">' +
+          saveInd +
+          '<button type="button" class="icon-btn" data-action="toggle-theme" aria-label="Toggle theme" title="Theme">' + (state.theme === "dark" ? icon("sun") : icon("moon")) + "</button>" +
+          '<button type="button" class="icon-btn" data-action="toggle-menu" aria-label="Menu">' + icon("more") + "</button>" +
+          menu +
+        "</div></header>" +
+        banner +
+        '<nav class="tabbar">' +
+          tabBtn("today", "Today", "today") +
+          tabBtn("week", "Week", "week") +
+          tabBtn("pantry", "On hand", "pantry") +
+          tabBtn("library", "Foods", "library") +
+        "</nav>" +
+        '<main data-testid="main">' + body + "</main>" +
+      "</div>" +
+      modalHtml() +
+      (ui.toast ? '<div class="toast" data-testid="toast">' + esc(ui.toast) + "</div>" : "");
+
+    // restore search focus if needed
+    if (ui._focusSearch) {
+      var inp = root.querySelector('[data-testid="library-search"]');
+      if (inp) {
+        inp.focus();
+        var len = inp.value.length;
+        try { inp.setSelectionRange(len, len); } catch (e) {}
+      }
+      ui._focusSearch = false;
+    }
+    paintRings();
+  }
+  function tabBtn(id, label, ico) {
+    return '<button type="button" class="' + (ui.tab === id ? "active" : "") + '" data-action="tab" data-id="' + id + '">' + icon(ico) + "<span>" + label + "</span></button>";
+  }
+
+  /* ========== events ========== */
+  function markFoodModified(id) {
+    if (state.modifiedFoodIds.indexOf(id) === -1) state.modifiedFoodIds.push(id);
+  }
+  function markPantryModified(id) {
+    if (state.modifiedPantryIds.indexOf(id) === -1) state.modifiedPantryIds.push(id);
+  }
+  function numFrom(form, name, fallback) {
+    var el = form.elements[name];
+    if (!el || el.value === "" || el.value == null) return fallback == null ? 0 : fallback;
+    var n = parseFloat(el.value);
+    return isFinite(n) ? n : (fallback == null ? 0 : fallback);
+  }
+
+  function onAddFood(id) {
+    var entry = addFoodToDay(id, 1, ui.date);
+    if (!entry) return;
+    ui.highlightId = entry.id;
+    clearTimeout(highlightTimer);
+    highlightTimer = setTimeout(function () { ui.highlightId = null; render(); }, 1200);
+    var food = state.foods[id];
+    toast("Added " + (food ? food.name : "item"));
+    if (ui.modal && ui.modal.type === "add-sheet") {
+      // stay in the sheet so he can add more, but also fine to close — stay open
+    }
+    if (ui.modal && ui.modal.type === "recipe-detail") ui.modal = null;
+    ui.tab = "today";
+    render();
+  }
+
+  function handleClick(e) {
+    var t = e.target.closest("[data-action]");
+    if (!t) {
+      if (ui.menu && !e.target.closest(".menu") && !e.target.closest('[data-action="toggle-menu"]')) {
+        ui.menu = false;
+        render();
+      }
+      return;
+    }
+    var action = t.getAttribute("data-action");
+    var id = t.getAttribute("data-id");
+
+    if (action === "close-modal") {
+      if (e.currentTarget === t || t.classList.contains("icon-btn") || t.getAttribute("aria-label") === "Close") {
+        ui.modal = null;
+        render();
+      } else if (t.classList.contains("overlay") && !e.target.closest("[data-stop]")) {
+        ui.modal = null;
+        render();
+      }
+      return;
+    }
+    if (action === "close-confirm") {
+      if (t.classList.contains("overlay") && e.target.closest("[data-stop]")) return;
+      ui.confirm = null;
+      render();
+      return;
+    }
+    if (action === "confirm-yes") {
+      var fn = ui.confirm && ui.confirm.fn;
+      ui.confirm = null;
+      if (fn) fn();
+      else render();
+      return;
+    }
+
+    if (action === "prev-day") { ui.date = addDays(ui.date, -1); render(); return; }
+    if (action === "next-day") { ui.date = addDays(ui.date, 1); render(); return; }
+    if (action === "jump-today") { ui.date = todayISO(); render(); return; }
+    if (action === "tab") { ui.tab = id; ui.menu = false; render(); return; }
+    if (action === "toggle-theme") {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      saveState();
+      render();
+      return;
+    }
+    if (action === "toggle-menu") { ui.menu = !ui.menu; render(); return; }
+    if (action === "filter") { ui.category = id; render(); return; }
+    if (action === "open-add") { ui.modal = { type: "add-sheet" }; ui.search = ""; render(); return; }
+    if (action === "new-food") { ui.modal = { type: "food-form" }; render(); return; }
+    if (action === "new-recipe") { ui.modal = { type: "recipe-form" }; render(); return; }
+    if (action === "food-detail") { ui.modal = { type: "recipe-detail", foodId: id }; render(); return; }
+    if (action === "edit-food") { ui.modal = { type: "edit-food", foodId: id }; render(); return; }
+    if (action === "add-food") { onAddFood(id); return; }
+    if (action === "qty-inc") { var eInc = (state.days[ui.date] || []).filter(function (x) { return x.id === id; })[0]; if (eInc) { setQty(ui.date, id, (eInc.qty || 0) + 0.5); render(); } return; }
+    if (action === "qty-dec") { var eDec = (state.days[ui.date] || []).filter(function (x) { return x.id === id; })[0]; if (eDec) { setQty(ui.date, id, (eDec.qty || 0) - 0.5); render(); } return; }
+    if (action === "edit-entry") { ui.modal = { type: "edit-entry", entryId: id }; render(); return; }
+    if (action === "remove-entry") {
+      removeEntry(ui.date, id);
+      ui.modal = null;
+      toast("Removed");
+      render();
+      return;
+    }
+    if (action === "open-date") { ui.date = id; ui.tab = "today"; render(); return; }
+    if (action === "new-pantry") { ui.modal = { type: "new-pantry" }; render(); return; }
+    if (action === "edit-pantry") { ui.modal = { type: "edit-pantry", itemId: id }; render(); return; }
+    if (action === "remove-pantry") {
+      state.pantry = state.pantry.filter(function (p) { return p.id !== id; });
+      markPantryModified(id);
+      saveState();
+      toast("Removed from pantry");
+      render();
+      return;
+    }
+    if (action === "delete-food") {
+      var used = Object.keys(state.days).some(function (d) {
+        return (state.days[d] || []).some(function (en) { return en.foodId === id; });
+      });
+      delete state.foods[id];
+      markFoodModified(id);
+      saveState();
+      ui.modal = null;
+      toast(used ? "Removed from library (past logs kept)" : "Removed from library");
+      render();
+      return;
+    }
+    if (action === "export") {
+      ui.menu = false;
+      doExport();
+      render();
+      return;
+    }
+    if (action === "import") {
+      var fi = document.getElementById("gk-import-file");
+      if (fi) fi.click();
+      ui.menu = false;
+      render();
+      return;
+    }
+    if (action === "reset-seed") {
+      ui.menu = false;
+      ui.confirm = {
+        message: "This will replace your logged days, pantry, and custom foods with the built-in seed (Dec 5–6 and the starting library). Back up first if you want a copy.",
+        fn: function () {
+          clearAllStorage().then(function () {
+            state = emptyState();
+            ui.saveFlash = "saved";
+            saveState();
+            toast("Reset to seed data");
+            render();
+          });
+        }
+      };
+      render();
+      return;
+    }
+  }
+
+  function applyImportedData(data) {
+    var incoming = data && data.data ? data.data : data;
+    if (!incoming || typeof incoming !== "object") throw new Error("Not an object");
+    state = mergeWithSeed({
+      theme: incoming.theme || state.theme,
+      foods: incoming.foods || {},
+      days: incoming.days || {},
+      pantry: incoming.pantry || [],
+      modifiedFoodIds: incoming.modifiedFoodIds || [],
+      modifiedPantryIds: incoming.modifiedPantryIds || []
+    });
+    ui.saveFlash = "saved";
+    saveState();
+  }
+
+  function onImportFileChange(e) {
+    var fi = e.target;
+    if (!fi.files || !fi.files[0]) return;
+    var file = fi.files[0];
+    fi.value = "";
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(reader.result);
+        if (!data || typeof data !== "object") throw new Error("Not an object");
+        ui.confirm = {
+          message: "Restore this backup? It will replace your current logged days and foods, then merge in any new recipes from this app version.",
+          fn: function () {
+            applyImportedData(data);
+            toast("Restored and merged with current recipes");
+            render();
+          }
+        };
+        render();
+      } catch (err) {
+        toast("Couldn't read that JSON file");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function handleChange(e) {
+    var t = e.target;
+    var action = t.getAttribute("data-action");
+    if (action === "pick-date" && t.value) {
+      ui.date = t.value;
+      render();
+    }
+  }
+
+  function handleInput(e) {
+    var t = e.target;
+    if (t.getAttribute("data-action") === "search") {
+      ui.search = t.value;
+      ui._focusSearch = true;
+      render();
+    }
+  }
+
+  function handleSubmit(e) {
+    var form = e.target.closest("form");
+    if (!form) return;
+    e.preventDefault();
+    var action = form.getAttribute("data-action");
+    if (action === "save-food") {
+      var mode = form.getAttribute("data-mode");
+      var existingId = form.getAttribute("data-id");
+      var name = (form.elements.name.value || "").trim();
+      if (!name) return;
+      var food = {
+        id: existingId && mode === "edit-food" ? existingId : uid("food"),
+        name: name,
+        category: form.elements.category.value || "snack",
+        servingLabel: (form.elements.servingLabel.value || "").trim() || "1 serving",
+        kcal: numFrom(form, "kcal"),
+        protein: numFrom(form, "protein"),
+        carbs: numFrom(form, "carbs"),
+        fat: numFrom(form, "fat"),
+        fiber: numFrom(form, "fiber"),
+        ingredients: form.elements.ingredients ? form.elements.ingredients.value : "",
+        steps: form.elements.steps ? form.elements.steps.value : "",
+        notes: form.elements.notes ? form.elements.notes.value : "",
+        estimated: true,
+        origin: "user"
+      };
+      var saveLib = !form.elements.saveLibrary || form.elements.saveLibrary.checked;
+      var addToday = form.elements.addToday && form.elements.addToday.checked;
+      if (mode === "edit-food") {
+        var prev = state.foods[food.id] || {};
+        food.origin = prev.origin === "seed" ? "seed" : "user";
+        food.source = prev.source;
+        food.caffeine = prev.caffeine;
+        food.estimated = prev.origin === "seed" ? true : true;
+        if (prev.origin === "seed") markFoodModified(food.id);
+        state.foods[food.id] = Object.assign({}, prev, food);
+        saveState();
+        ui.modal = null;
+        toast("Updated " + food.name);
+        render();
+        return;
+      }
+      if (saveLib) {
+        state.foods[food.id] = food;
+      }
+      if (addToday) {
+        if (!state.days[ui.date]) state.days[ui.date] = [];
+        state.days[ui.date].push(snapshotFromFood(food, 1));
+        ui.tab = "today";
+      }
+      saveState();
+      ui.modal = null;
+      toast((saveLib ? "Saved" : "Added") + " " + food.name);
+      render();
+      return;
+    }
+    if (action === "save-entry") {
+      var eid = form.getAttribute("data-id");
+      var entry = (state.days[ui.date] || []).filter(function (x) { return x.id === eid; })[0];
+      if (!entry) return;
+      entry.name = (form.elements.name.value || "").trim() || entry.name;
+      entry.kcal = numFrom(form, "kcal", entry.kcal);
+      entry.protein = numFrom(form, "protein", entry.protein);
+      entry.carbs = numFrom(form, "carbs", entry.carbs);
+      entry.fat = numFrom(form, "fat", entry.fat);
+      entry.fiber = numFrom(form, "fiber", entry.fiber);
+      var q = numFrom(form, "qty", entry.qty);
+      entry.qty = Math.round(q * 10) / 10;
+      if (entry.qty <= 0) removeEntry(ui.date, eid);
+      saveState();
+      ui.modal = null;
+      toast("Entry updated");
+      render();
+      return;
+    }
+    if (action === "save-pantry") {
+      var pid = form.getAttribute("data-id");
+      var item = {
+        id: pid || uid("pantry"),
+        name: (form.elements.name.value || "").trim(),
+        amount: (form.elements.amount.value || "").trim(),
+        location: (form.elements.location.value || "").trim(),
+        expires: form.elements.expires.value || "",
+        notes: (form.elements.notes.value || "").trim(),
+        origin: "user"
+      };
+      if (!item.name) return;
+      var idx = state.pantry.findIndex(function (p) { return p.id === item.id; });
+      if (idx >= 0) {
+        var was = state.pantry[idx];
+        item.origin = was.origin === "seed" ? "seed" : "user";
+        if (was.origin === "seed") markPantryModified(item.id);
+        state.pantry[idx] = Object.assign({}, was, item);
+      } else {
+        state.pantry.push(item);
+      }
+      saveState();
+      ui.modal = null;
+      toast("Pantry updated");
+      render();
+    }
+  }
+
+  function backupPayload() {
+    return {
+      app: "gabes-kitchen",
+      exportedAt: new Date().toISOString(),
+      seedVersion: SEED_VERSION,
+      data: statePayload()
+    };
+  }
+
+  function doExport() {
+    var payload = backupPayload();
+    var json = JSON.stringify(payload, null, 2);
+    var name = "gabes-kitchen-" + todayISO() + ".json";
+    var blob = new Blob([json], { type: "application/json" });
+    var shared = false;
+    try {
+      if (navigator.canShare) {
+        var file = new File([blob], name, { type: "application/json" });
+        if (navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: "Gabe's Kitchen backup" }).catch(function () {});
+          shared = true;
+        }
+      }
+    } catch (e) {}
+    if (!shared) {
+      try {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        a.rel = "noopener";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+          a.remove();
+        }, 800);
+      } catch (e) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(json);
+            toast("Backup copied. Paste it into a note or send it to Charlie.");
+            return payload;
+          }
+        } catch (err) {}
+        toast("Couldn't download a backup in this window.");
+        return payload;
+      }
+    }
+    toast("Backup ready");
+    return payload;
+  }
+
+  /* ========== init ========== */
+  function ensureImportInput() {
+    if (document.getElementById("gk-import-file")) return;
+    var fi = document.createElement("input");
+    fi.type = "file";
+    fi.accept = "application/json,.json";
+    fi.id = "gk-import-file";
+    fi.className = "hidden";
+    fi.setAttribute("data-testid", "import-file");
+    fi.addEventListener("change", onImportFileChange);
+    document.body.appendChild(fi);
+  }
+
+  applyTheme();
+  document.getElementById("app").addEventListener("click", handleClick);
+  document.getElementById("app").addEventListener("change", handleChange);
+  document.getElementById("app").addEventListener("input", handleInput);
+  document.getElementById("app").addEventListener("submit", handleSubmit);
+  ensureImportInput();
+
+  var readyPromise = initStorage().then(function () {
+    appReady = true;
+    if (storageStatus.persistent) ui.saveFlash = "saved";
+    applyTheme();
+    render();
+  }).catch(function (err) {
+    console.warn("Gabe's Kitchen: storage init failed.", err);
+    storageStatus.persistent = false;
+    storageStatus.backend = "memory";
+    appReady = true;
+    render();
+  });
+
+  window.GabesKitchen = {
+    get SEED_VERSION() { return SEED_VERSION; },
+    TARGETS: TARGETS,
+    todayISO: todayISO,
+    totalsFor: totalsFor,
+    addFoodToDay: function (foodId, qty, date) {
+      var entry = addFoodToDay(foodId, qty, date || ui.date);
+      render();
+      return entry;
+    },
+    setDate: function (iso) { ui.date = iso; render(); },
+    setTab: function (tab) { ui.tab = tab; render(); },
+    getState: function () { return state; },
+    getUI: function () { return ui; },
+    showMacro: showMacro,
+    showKcal: showKcal,
+    mergeWithSeed: mergeWithSeed,
+    formatLong: formatLong,
+    paintRings: paintRings,
+    setRingAnimation: function (on) { ringAnimationEnabled = !!on; },
+    ringAnimationEnabled: function () { return ringAnimationEnabled; },
+    ready: readyPromise,
+    isReady: function () { return appReady; },
+    storageStatus: function () { return { persistent: storageStatus.persistent, backend: storageStatus.backend }; },
+    exportData: backupPayload,
+    importData: function (data) { applyImportedData(data); render(); return state; },
+    waitForSave: function () { return lastSavePromise; },
+    __forceMemoryMode: function () {
+      forceMemoryOnly = true;
+      storageStatus.persistent = false;
+      storageStatus.backend = "memory";
+      ui.saveFlash = "off";
+      render();
+    },
+    __testSeedBump: function (newVersion, extraFood) {
+      SEED_VERSION = newVersion;
+      if (extraFood && extraFood.id) {
+        var exists = false;
+        for (var i = 0; i < SEED.foods.length; i++) {
+          if (SEED.foods[i].id === extraFood.id) exists = true;
+        }
+        if (!exists) SEED.foods.push(extraFood);
+      }
+      state = mergeWithSeed(statePayload());
+      saveState();
+      render();
+      return state;
+    },
+    STORAGE_KEY: STORAGE_KEY
+  };
+})();
+  </script>
+</body>
+</html>
