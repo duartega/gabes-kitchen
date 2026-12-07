@@ -426,7 +426,7 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
 }
 .section-title h2 { font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
 .section-title span { font-size: 12px; color: var(--text-muted); }
-.log-list { display: flex; flex-direction: column; gap: 8px; }
+.log-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 76px; }
 
 /* Swipeable log row container */
 .log-row-wrap {
@@ -748,12 +748,8 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
 .food-card, .log-row { position: relative; }
 .food-card { cursor: pointer; }
 .log-row.treat, .food-card.treat {
-  background: var(--danger-soft);
-  background: color-mix(in srgb, var(--danger) 22%, var(--surface));
-  border-color: var(--danger);
-  box-shadow: inset 4px 0 0 var(--danger);
+  border-left-color: var(--danger);
 }
-.food-card.treat:hover { background: color-mix(in srgb, var(--danger) 28%, var(--surface-2)); }
 .treat-badge {
   display: inline-block; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700;
   padding: 2px 7px; border-radius: 999px; background: var(--danger-soft); color: var(--danger);
@@ -2658,8 +2654,9 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
         html += '<div class="delete-bg">Delete</div>';
         html += '<div class="log-row' + (treat ? " treat" : "") + added + '" data-action="edit-entry" data-id="' + esc(e.id) + '" data-treat="' + (treat ? "1" : "0") + '">';
         html += '<div class="log-meta"><h4><span class="cat-dot" style="background:var(--' + (e.category === "beer" ? "beer" : e.category === "drink" ? "carb" : e.category === "recipe" ? "accent" : "fat") + ')"></span>' + esc(e.name) + (e.estimated ? ' <span class="est">est</span>' : "") + (treat ? ' <span class="treat-badge">treat</span>' : "") + "</h4>";
-        html += "<p>" + esc(e.servingLabel || "1 serving") + " · <span class='num'>" + showKcal(kcal) + " cal</span> · " + showMacro(p) + " g protein</p></div>";
-        html += '<div class="row-actions" onclick="event.stopPropagation()">';
+        html += "<p>" + esc(e.servingLabel || "1 serving") + " · <span class='num'>" + showKcal(kcal) + " cal</span> · " + showMacro(p) + " g protein</p>";
+        html += '<p class="times' + (ts.length ? "" : " none") + '" data-testid="times-' + esc(e.id) + '">' + (ts.length ? "🕒 " + esc(timesText(e, ui.date)) : "time not logged") + "</p></div>";
+        html += '<div class="row-actions">';
         html += '<div class="stepper">';
         html += '<button type="button" data-action="qty-half-dec" data-id="' + esc(e.id) + '" aria-label="Remove half serving" data-testid="dec-' + esc(e.id) + '">−</button>';
         html += '<span class="qty num" data-testid="qty-' + esc(e.id) + '">' + showMacro(e.qty) + "</span>";
@@ -3147,11 +3144,12 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     var card = e.target.closest(".food-card");
     if (card && !e.target.closest("button, a, input, select, textarea, label")) {
       var fid = card.getAttribute("data-food-id");
-      ui.modal = { type: "food-detail", foodId: fid };
+      ui.modal = { type: "recipe-detail", foodId: fid };
       render();
       return;
     }
     var t = e.target.closest("[data-action]");
+    if (t && t.classList.contains("log-row") && e.target.closest(".row-actions")) return;
     if (!t) {
       if (ui.menu && !e.target.closest(".menu") && !e.target.closest('[data-action="toggle-menu"]')) {
         ui.menu = false;
@@ -3244,11 +3242,20 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     if (action === "repeat-yesterday") {
       var yest = addDays(ui.date, -1);
       var yEntries = dayEntries(yest);
+      var target = state.days[ui.date] = state.days[ui.date] || [];
+      var tms = timesForDay(ui.date);
       yEntries.forEach(function (e) {
-        var newEntry = deepClone(e);
-        newEntry.id = genId();
-        newEntry.times = [Date.now()];
-        (state.days[ui.date] = state.days[ui.date] || []).push(newEntry);
+        var sig = entrySig(e);
+        var existing = target.filter(function (x) { return entrySig(x) === sig; })[0];
+        if (existing) {
+          existing.qty = round1((Number(existing.qty) || 0) + (Number(e.qty) || 0));
+          if (tms.length) existing.times = mergeTimes(existing.times, tms);
+        } else {
+          var copy = deepClone(e);
+          copy.id = uid("e");
+          copy.times = tms.slice();
+          target.push(copy);
+        }
       });
       saveState();
       firestoreWriteDay(ui.date, state.days[ui.date] || []);
