@@ -623,6 +623,8 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
 .scan-found p { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 .scan-note { font-size: 13px; padding: 9px 12px; border-radius: 10px; margin: 0 0 10px; background: var(--accent-soft); color: var(--text); }
 .scan-note.warn { background: var(--danger-soft); }
+.scan-note.implausible { background: var(--danger-soft); border: 1px solid var(--danger); font-weight: 650; }
+input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 35%, transparent); }
 .scan-check { text-transform: none !important; letter-spacing: 0 !important; display: flex !important; align-items: center; gap: 8px; font-size: 14px !important; color: var(--text) !important; }
 .scan-check input { width: auto; }
 
@@ -663,7 +665,7 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
   "use strict";
 
   var STORAGE_KEY = "gabes-kitchen:data";
-  var SEED_VERSION = 3;
+  var SEED_VERSION = 4;
   var TARGETS = { kcal: 1700, protein: 150, fiberMin: 25, fiberMax: 30 };
   var CIRC = 2 * Math.PI * 48; // r=48
 
@@ -723,6 +725,32 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
         source: "USDA cooked basmati, scaled"
       },
       {
+        id: "recipe-teriyaki-chicken-breast-8oz",
+        name: "Teriyaki Chicken Breast (8 oz cooked)",
+        category: "recipe",
+        treat: false,
+        servingLabel: "8 oz cooked + 1 tbsp Soy Vay Less Sodium",
+        kcal: 341, protein: 65.7, carbs: 8, fat: 3.7, fiber: 0,
+        ingredients: "8 oz (227 g) cooked Kirkland boneless skinless chicken breast (from about 10.8 oz / 305 g raw, using the 66 oz raw → ~49 oz cooked batch yield).\n1 tbsp (19 g) Soy Vay Veri Veri Teriyaki Less Sodium.\nContains dried onion — Gabe dislikes onions.",
+        steps: "1. Pour 1 cup water or broth into the Instant Pot first. Do not sear.\n2. Add the breasts (halve thick ones so they cook evenly). Spoon about 1/2 cup Soy Vay Veri Veri Teriyaki Less Sodium on top and do not stir — this helps avoid the Burn warning.\n3. Sealing. Pressure Cook on High for 10 minutes.\n4. Natural release for 10 minutes, then vent.\n5. Check that the chicken is 165°F or higher. If it's short, High Pressure 2 more minutes.\n6. Rest 5 minutes, then slice or shred and toss with a splash of fresh sauce.\nThe batch is 66 oz raw, about six 8 oz cooked portions. This item is one portion of chicken + about 1 tbsp sauce (the leftover sauce is not all eaten).",
+        notes: "Basis, computed precisely then rounded. Kirkland boneless skinless breast label: 4 oz raw = 110 kcal, 24 g protein, 1 g fat, 0 g carbs (27.5 kcal, 6 g P, 0.25 g F per oz raw). Batch yield 66 oz raw → ~49 oz cooked (74.2%, about 75%), so 8 oz cooked = 8 × 66/49 = 10.78 oz raw = 296.3 kcal, 64.7 g protein, 2.7 g fat. Plus 1 tbsp Soy Vay Veri Veri Teriyaki Less Sodium: 45 kcal, 1 g protein, 8 g carbs (7 g sugar, all added), 1 g fat, 0 g fiber, 430 mg sodium, per the Stop & Shop and ShopRite panels for this Soy Vay product (soyvay.com describes the sauce but does not publish the panel in the page HTML). Total: 341 kcal, 65.7 g protein, 8 g carbs, 3.7 g fat, 0 g fiber, 7 g sugar. INGREDIENTS (retailer lists, identical wording aside from the dried-ingredient mark): Soy Sauce (Water, Wheat, Soybeans, Salt), Sugar, Water, Soybean Oil, Onion (dried), Sesame Seeds, Garlic (dried), Vinegar, Ginger Puree, Ginger (dried). Contains sesame, soy, wheat. This sauce does contain dried onion.",
+        estimated: false,
+        source: "Kirkland label + yield math; Soy Vay Less Sodium panel via Stop & Shop / ShopRite"
+      },
+      {
+        id: "recipe-teriyaki-chicken-basmati",
+        name: "Teriyaki Chicken Breast + Basmati",
+        category: "recipe",
+        treat: false,
+        servingLabel: "8 oz cooked chicken + 1 tbsp sauce + 5 oz (1 cup) cooked basmati",
+        kcal: 513, protein: 70.6, carbs: 43.5, fat: 4.3, fiber: 0.6,
+        ingredients: "One serving of Teriyaki Chicken Breast (8 oz cooked + 1 tbsp Soy Vay Less Sodium).\n5 oz (142 g / 1 cup) cooked basmati rice, stored separately.\nThe sauce contains dried onion — Gabe dislikes onions.",
+        steps: "Same Instant Pot method as Teriyaki Chicken Breast (8 oz cooked): 1 cup water/broth first, breasts in (halve thick ones), about 1/2 cup Soy Vay on top without stirring, Sealing, High Pressure 10 min, 10 min natural release, then vent, ≥165°F (2 more min if short), rest 5 min, slice or shred, toss with a splash of fresh sauce. Serve with 5 oz (1 cup) cooked basmati. The batch is 66 oz raw, about six 8 oz cooked portions.",
+        notes: "The chicken + 1 tbsp sauce item (341 kcal, 65.7 g protein, 8 g carbs, 3.7 g fat, 0 g fiber) plus 5 oz / 142 g cooked basmati. USDA cooked basmati is 121 kcal, 3.5 g protein, 25 g carbs, 0.4 g fat, 0.4 g fiber per 100 g, so 142 g = 171.8 kcal, 5.0 g protein, 35.5 g carbs, 0.6 g fat, 0.6 g fiber. Total: 513 kcal, 70.6 g protein, 43.5 g carbs, 4.3 g fat, 0.6 g fiber. (The older 'Cooked basmati, 1/2 cup' item in this library rounded a 1-cup portion to 170 kcal; this plate uses the unrounded USDA × 142 g figure.) Same onion warning as the chicken-only item: Soy Vay Veri Veri Teriyaki Less Sodium lists dried onion.",
+        estimated: false,
+        source: "Kirkland label + yield math + Soy Vay panel + USDA cooked basmati"
+      },
+      {
         id: "snack-uncrustable",
         name: "Uncrustable",
         category: "snack",
@@ -744,6 +772,18 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
         notes: "1 g sugar (0 added), 80 mg caffeine. Brand page + Costco recap; full panel from MyFoodData/FatSecret matching the Costco item. Costco Business Delivery listed 5 g carbs and 0 mg caffeine, which conflicts with Costco's own 80 mg caffeine bullet — logged 4 g carbs / 80 mg caffeine. Confirm on the can if needed.",
         estimated: false,
         source: "drinknurri.com / Costco / MyFoodData"
+      },
+      {
+        id: "drink-fairlife-nutrition-plan-chocolate",
+        name: "Fairlife Nutrition Plan Chocolate",
+        category: "drink",
+        treat: false,
+        servingLabel: "11.5 fl oz (340 mL)",
+        kcal: 150, protein: 30, carbs: 4, fat: 2.5, fiber: 1,
+        barcode: "0811620022118",
+        notes: "1 bottle. 2 g sugar (0 added), 2.5 g fat (1.5 g sat), 230 mg sodium. Official panel from fairlife.com/nutrition-plan/chocolate, which matches the bottle front (30 g protein, 2 g sugar, 150 calories). Open Food Facts (barcode 0811620022118) stored those per-serving numbers in the *_100g fields and listed energy-kcal_serving as 510 and proteins_serving as 102 (×3.4 = 340 mL / 100).",
+        estimated: false,
+        source: "fairlife.com/nutrition-plan/chocolate"
       },
       {
         id: "snack-el-monterey-bean-cheese",
@@ -978,6 +1018,15 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
     });
     return map;
   }
+  function barcodeKey(c) { return String(c || "").replace(/\D/g, "").replace(/^0+/, ""); }
+  function macrosClose(a, b) {
+    return ["kcal", "protein", "carbs", "fat", "fiber"].every(function (k) {
+      return Math.abs((Number(a[k]) || 0) - (Number(b[k]) || 0)) < 0.2;
+    });
+  }
+  function macrosImplausible(f) {
+    return (Number(f.protein) || 0) > 100 || (Number(f.kcal) || 0) > 1200;
+  }
   function emptyState() {
     return {
       seedVersion: SEED_VERSION,
@@ -1052,6 +1101,40 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
     next.pantry = merged;
     // Last ate is always computed from remaining entry timestamps; never keep a cached value.
     delete next.lastAte;
+
+    // If a user-scanned item shares a seeded barcode: fix unedited (and implausible) copies,
+    // update matching log rows, and don't leave a duplicate seed card. Never overwrite a user-edited item.
+    SEED.foods.forEach(function (sf) {
+      if (!sf.barcode) return;
+      var key = barcodeKey(sf.barcode), otherId = null;
+      Object.keys(next.foods).forEach(function (id) {
+        if (id === sf.id) return;
+        var f = next.foods[id];
+        if (f && f.barcode && barcodeKey(f.barcode) === key) otherId = id;
+      });
+      if (!otherId) return;
+      var f = next.foods[otherId];
+      var edited = !!(modifiedFoods[otherId] || f.macrosUserSet);
+      if (!edited && !macrosClose(f, sf) && macrosImplausible(f)) {
+        var old = { kcal: f.kcal, protein: f.protein, carbs: f.carbs, fat: f.fat, fiber: f.fiber };
+        f.kcal = sf.kcal; f.protein = sf.protein; f.carbs = sf.carbs; f.fat = sf.fat; f.fiber = sf.fiber;
+        if (sf.servingLabel) f.servingLabel = sf.servingLabel;
+        if (sf.source) f.source = sf.source;
+        f.estimated = !!sf.estimated;
+        Object.keys(next.days).forEach(function (date) {
+          (next.days[date] || []).forEach(function (e) {
+            if (e.foodId !== otherId) return;
+            if (macrosClose(e, old) || macrosImplausible(e)) {
+              e.kcal = sf.kcal; e.protein = sf.protein; e.carbs = sf.carbs; e.fat = sf.fat; e.fiber = sf.fiber;
+              if (sf.servingLabel) e.servingLabel = sf.servingLabel;
+              if (sf.name) e.name = sf.name;
+            }
+          });
+        });
+      }
+      // A library item with this barcode already exists (user-scanned). Drop the extra seed card.
+      if (next.foods[sf.id] && next.foods[sf.id].origin === "seed" && otherId) delete next.foods[sf.id];
+    });
     return next;
   }
   /* Storage is keyed only by STORAGE_KEY, never by file path or name.
@@ -2284,8 +2367,10 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
         food.origin = prev.origin === "seed" ? "seed" : "user";
         food.source = prev.source;
         food.caffeine = prev.caffeine;
+        food.barcode = prev.barcode;
         food.estimated = true;
-        if (prev.origin === "seed") markFoodModified(food.id);
+        food.macrosUserSet = true;
+        markFoodModified(food.id);
         state.foods[food.id] = Object.assign({}, prev, food);
         saveState();
         ui.modal = null;
@@ -2591,11 +2676,45 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
     s = String(s || "").trim();
     return s && s === s.toLowerCase() ? s.replace(/\b([a-z])/g, function (m) { return m.toUpperCase(); }) : s;
   }
+  function parseServingGrams(p) {
+    var texts = [p.serving_size, p.quantity].filter(Boolean).map(String), hit = null;
+    function take(re, unit, fn) {
+      for (var i = 0; i < texts.length; i++) {
+        var m = re.exec(texts[i]);
+        if (!m) continue;
+        var v = nnum(m[1]);
+        if (v != null) return { g: fn ? fn(v) : v, unit: unit, raw: texts[i] };
+      }
+      return null;
+    }
+    hit = take(/\((\d+(?:[.,]\d+)?)\s*(ml|mL)\b/i, "ml")
+      || take(/\((\d+(?:[.,]\d+)?)\s*g\b/i, "g")
+      || take(/(\d+(?:[.,]\d+)?)\s*(ml|mL)\b/i, "ml")
+      || take(/(\d+(?:[.,]\d+)?)\s*g\b/i, "g")
+      || take(/(\d+(?:[.,]\d+)?)\s*fl\.?\s*oz/i, "ml", function (v) { return v * 29.5735; });
+    var sg = nnum(p.serving_quantity);
+    if (hit) return { grams: Math.round(hit.g * 10) / 10, unit: hit.unit, label: p.serving_size ? String(p.serving_size) : hit.raw };
+    if (sg != null) return { grams: sg, unit: "g", label: p.serving_size ? String(p.serving_size) : sg + " g" };
+    return { grams: null, unit: null, label: p.serving_size ? String(p.serving_size) : "" };
+  }
+  function atwaterKcal(m) {
+    if (!m || (m.protein == null && m.carbs == null && m.fat == null)) return null;
+    return 4 * (m.protein || 0) + 4 * (m.carbs || 0) + 9 * (m.fat || 0);
+  }
+  function plausibilityIssues(m, grams) {
+    var issues = [];
+    if (!m) return ["missing"];
+    if (m.protein != null && grams != null && m.protein > grams + 0.51) issues.push("protein_gt_grams");
+    var at = atwaterKcal(m);
+    if (at != null && m.kcal != null && at > 0 && Math.abs(m.kcal - at) / at > 0.35) issues.push("atwater");
+    if (m.kcal != null && m.kcal > 1200) issues.push("kcal_high");
+    if (m.protein != null && m.protein > 100) issues.push("protein_high");
+    return issues;
+  }
   function draftFromProduct(p, code) {
     var n = p.nutriments || {}, KEYS = { kcal: "energy-kcal", protein: "proteins", carbs: "carbohydrates", fat: "fat", fiber: "fiber" };
-    var sg = nnum(p.serving_quantity);
-    if (sg == null && p.serving_size) { var m = /(\d+(?:[.,]\d+)?)\s*(?:g|ml)\b/i.exec(String(p.serving_size)); if (m) sg = nnum(m[1]); }
-    var per100 = {}, perServ = {}, has100 = false;
+    var serv = parseServingGrams(p), sg = serv.grams;
+    var per100 = {}, rawServ = {}, has100 = false, hasRawServ = false;
     Object.keys(KEYS).forEach(function (k) {
       var v100 = nnum(n[KEYS[k] + "_100g"]), vs = nnum(n[KEYS[k] + "_serving"]);
       if (k === "kcal") {
@@ -2604,26 +2723,58 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
       }
       per100[k] = v100;
       if (v100 != null) has100 = true;
-      perServ[k] = vs != null ? vs : (v100 != null && sg != null ? v100 * sg / 100 : null);
+      rawServ[k] = vs;
+      if (vs != null) hasRawServ = true;
     });
-    var warn = [], basis, grams = sg, label;
-    var hasServ = perServ.kcal != null;
+    // Prefer real *_serving values. Only scale *_100g by grams/100 when serving values are missing.
+    // Never mix the two bases. mL is treated as ≈ g for drinks.
+    var perServ = {}, k;
+    if (hasRawServ) {
+      for (k in rawServ) perServ[k] = rawServ[k];
+    } else if (has100 && sg != null) {
+      perServ = scaled(per100, sg);
+    }
+    var warn = [], basis, grams = sg, label, implausible = false;
+    var servIssues = hasRawServ ? plausibilityIssues(rawServ, sg) : ["missing"];
+    var asServ100 = has100 ? plausibilityIssues(per100, sg) : ["missing"];
     var suspicious = sg != null && sg < 10 && per100.kcal != null && per100.kcal > 150;
     if (suspicious && has100) {
       basis = "100g"; grams = 30; label = "30 g";
       warn.push("Open Food Facts lists this serving as " + (p.serving_size || sg + " g") + ", which looks wrong for a " + Math.round(per100.kcal) + " kcal/100 g food. I switched to per 100 g and assumed " + grams + " g. Check the package and adjust.");
-    } else if (hasServ) {
-      basis = "serving"; label = p.serving_size ? String(p.serving_size) : (sg != null ? sg + " g" : "1 serving");
+    } else if (hasRawServ && servIssues.length && asServ100.length === 0 && has100) {
+      // Classic OFF bug: per-serving label numbers were stored in *_100g, then *_serving was computed as those × (grams/100).
+      basis = "serving";
+      perServ = {};
+      for (k in per100) perServ[k] = per100[k];
+      if (sg) {
+        var fixed100 = {};
+        for (k in perServ) fixed100[k] = perServ[k] == null ? null : perServ[k] * 100 / sg;
+        per100 = fixed100;
+      }
+      label = serv.label || (p.serving_size ? String(p.serving_size) : (sg != null ? sg + (serv.unit === "ml" ? " mL" : " g") : "1 serving"));
+      warn.push("Open Food Facts looks like it stored per-serving numbers in the per-100 g fields and then scaled them by the serving size (" +
+        Math.round(rawServ.kcal) + " kcal / " + (rawServ.protein != null ? Math.round(rawServ.protein * 10) / 10 : "?") +
+        " g protein). I used " + Math.round(perServ.kcal) + " kcal / " + (perServ.protein != null ? Math.round(perServ.protein * 10) / 10 : "?") +
+        " g protein as one serving. Check the label.");
+    } else if (hasRawServ) {
+      basis = "serving"; label = serv.label || (p.serving_size ? String(p.serving_size) : (sg != null ? sg + " g" : "1 serving"));
     } else if (has100) {
-      basis = "100g"; grams = sg != null ? sg : 100; label = grams + " g";
+      basis = "100g"; grams = sg != null ? sg : 100; label = (serv.label && sg != null) ? serv.label : grams + (serv.unit === "ml" ? " mL" : " g");
       if (sg == null) warn.push("No serving size on file. Showing per 100 g. Set the grams you actually ate.");
     } else {
       basis = "none"; label = "1 serving";
       warn.push("Open Food Facts has this product but no nutrition numbers. Fill them in from the label, or send Charlie a photo of the label.");
     }
+    var displayed = (basis === "100g" && has100) ? scaled(per100, grams) : perServ;
+    var flags = plausibilityIssues(displayed, grams);
+    if (flags.indexOf("kcal_high") !== -1 || flags.indexOf("protein_high") !== -1) {
+      implausible = true;
+      warn.push("These numbers look off — check the label");
+    }
     var tags = p.categories_tags || [], cat = "snack";
     if (tags.indexOf("en:beers") !== -1 || tags.indexOf("en:alcoholic-beverages") !== -1) cat = "beer";
-    else if (tags.indexOf("en:beverages") !== -1) cat = "drink";
+    else if (tags.indexOf("en:beverages") !== -1 || tags.indexOf("en:dietary-supplements") !== -1) cat = "drink";
+    else if (serv.unit === "ml" || /shake|milk|beverage|drink|nutrition plan/i.test(String(p.product_name || "") + " " + String(p.brands || ""))) cat = "drink";
     var ns = String(p.nutriscore_grade || "").toLowerCase(), nova = nnum(p.nova_group), reasons = [];
     if (ns === "d" || ns === "e") reasons.push("Nutri-Score " + ns.toUpperCase());
     if (nova === 4) reasons.push("NOVA 4 (ultra-processed)");
@@ -2632,7 +2783,7 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
     return {
       code: code, name: name || "Scanned item", brand: String(p.brands || ""), image: p.image_front_small_url || "",
       servingLabel: label, servingLabelServing: (p.serving_size ? String(p.serving_size) : (sg != null ? sg + " g" : "1 serving")), perServ: perServ, per100: has100 ? per100 : null, basis: basis, grams: grams, warn: warn,
-      nutriscore: ns, nova: nova, category: cat, treat: reasons.length > 0, autoReason: reasons.join(" + "), manual: false, netErr: false
+      nutriscore: ns, nova: nova, category: cat, treat: reasons.length > 0, autoReason: reasons.join(" + "), manual: false, netErr: false, implausible: implausible
     };
   }
   function manualDraft(code, netErr) {
@@ -2678,7 +2829,11 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
     h += '<div class="scan-found">' + (d.image ? '<img src="' + esc(d.image) + '" alt="" onerror="this.remove()">' : "") +
       "<div><h3>" + (d.manual ? "Not found on Open Food Facts" : esc(d.name)) + "</h3><p>Barcode " + esc(d.code) + (d.brand ? " · " + esc(d.brand) : "") + "</p></div></div>";
     if (d.manual) h += '<p class="scan-note warn" data-testid="scan-notfound">' + (d.netErr ? "Couldn't reach Open Food Facts (offline?). " : "I couldn't find that barcode. ") + "Fill it in below, or send Charlie a photo of the label.</p>";
-    d.warn.forEach(function (w) { h += '<p class="scan-note warn" data-testid="scan-warn">' + esc(w) + "</p>"; });
+    if (d.implausible) h += '<p class="scan-note warn implausible" data-testid="scan-implausible">These numbers look off — check the label</p>';
+    d.warn.forEach(function (w) {
+      if (w === "These numbers look off — check the label") return;
+      h += '<p class="scan-note warn" data-testid="scan-warn">' + esc(w) + "</p>";
+    });
     h += '<form data-sa-form="confirm"><div class="form-grid">';
     h += '<div class="full"><label>Name</label><input name="name" required value="' + esc(d.name) + '" data-testid="scan-name"></div>';
     h += '<div class="full"><label>Serving</label><input name="servingLabel" value="' + esc(d.servingLabel) + '" data-testid="scan-serving"></div>';
@@ -2689,7 +2844,8 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
     h += '<div class="full"><label>Category</label><select name="category" data-testid="scan-category">' +
       ["recipe", "snack", "drink", "beer"].map(function (c) { return '<option value="' + c + '"' + (d.category === c ? " selected" : "") + ">" + esc(CAT_LABEL[c]) + "</option>"; }).join("") + "</select></div>";
     [["kcal", "Calories"], ["protein", "Protein (g)"], ["carbs", "Carbs (g)"], ["fat", "Fat (g)"], ["fiber", "Fiber (g)"]].forEach(function (k) {
-      h += "<div><label>" + k[1] + '</label><input name="' + k[0] + '" type="number" step="0.1" inputmode="decimal" value="' + esc(fmtNum(v[k[0]])) + '" data-testid="scan-' + k[0] + '"></div>';
+      var hi = d.implausible && (k[0] === "kcal" || k[0] === "protein") ? " is-implausible" : "";
+      h += "<div><label>" + k[1] + '</label><input name="' + k[0] + '" type="number" step="0.1" inputmode="decimal" class="' + hi.trim() + '" value="' + esc(fmtNum(v[k[0]])) + '" data-testid="scan-' + k[0] + '"></div>';
     });
     h += '<div class="full"><label class="scan-check"><input type="checkbox" name="treat" data-testid="scan-treat"' + (d.treat ? " checked" : "") + "> Treat / not-great food (shows red)</label>";
     if (d.autoReason) h += '<p class="tap-hint" style="margin-top:4px" data-testid="scan-autoflag">Auto-flagged: ' + esc(d.autoReason) + ". Uncheck to override.</p>";
