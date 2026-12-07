@@ -21,7 +21,7 @@
   --border-strong: rgba(244, 228, 208, 0.16);
   --text: #F4EDE3;
   --text-muted: #A89B8C;
-  --text-faint: #7A7066;
+  --text-faint: #9A8E82;
   --accent: #E89B5C;
   --accent-soft: rgba(232, 155, 92, 0.16);
   --accent-2: #F0C27A;
@@ -61,7 +61,7 @@ html[data-theme="light"] {
   --border-strong: rgba(60, 42, 22, 0.18);
   --text: #1C160F;
   --text-muted: #6B5E50;
-  --text-faint: #8A7C6C;
+  --text-faint: #756757;
   --accent: #C56A2D;
   --accent-soft: rgba(197, 106, 45, 0.14);
   --accent-2: #B8860B;
@@ -293,7 +293,81 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
   padding: 0 4px;
 }
 
-/* Rings */
+/* Rings - compact horizontal row */
+.rings-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.ring-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  min-width: 0;
+}
+.ring-wrap { position: relative; width: 56px; height: 56px; margin: 0 auto 4px; flex-shrink: 0; }
+.ring-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.ring-wrap .ring-bg { fill: none; stroke: var(--surface-3); stroke-width: 6; }
+.ring-wrap .ring-base,
+.ring-wrap .ring-lap {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.ring-wrap.is-goal svg {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ok) 60%, transparent));
+}
+.ring-check {
+  position: absolute;
+  right: -2px;
+  top: -2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ok);
+  color: var(--bg);
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  box-shadow: 0 0 6px color-mix(in srgb, var(--ok) 70%, transparent);
+  z-index: 2;
+  pointer-events: none;
+}
+.ring-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 1;
+}
+.ring-center .val { font-size: 14px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+.ring-center .unit { font-size: 8px; color: var(--text-muted); margin-top: 1px; }
+.ring-item .label { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); font-weight: 600; }
+.ring-item .delta { font-size: 10px; font-weight: 600; margin-top: 2px; white-space: nowrap; }
+.delta.under { color: var(--warn); }
+.delta.over-bad { color: var(--danger); }
+.delta.over-good, .delta.on-track { color: var(--ok); }
+
+/* Macro mini row (carbs/fat inline) */
+.macro-mini {
+  display: flex;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+.macro-mini span { display: flex; align-items: center; gap: 4px; }
+.macro-mini b { font-weight: 650; }
+.macro-mini i { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+/* Legacy rings (keep for compatibility) */
 .rings {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -308,46 +382,8 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
   text-align: center;
   box-shadow: var(--shadow);
 }
-.ring-wrap { position: relative; width: 104px; height: 104px; margin: 0 auto 8px; }
-.ring-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
-/* Dashoffset is set in JS only. A stylesheet offset would override SVG attributes and hide the arc. */
-.ring-wrap .ring-bg { fill: none; stroke: var(--surface-3); stroke-width: 8; }
-.ring-wrap .ring-base,
-.ring-wrap .ring-lap {
-  fill: none;
-  stroke-width: 8;
-  stroke-linecap: round;
-}
-.ring-wrap.is-goal svg {
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--ok) 60%, transparent));
-}
-.ring-check {
-  position: absolute;
-  right: -2px;
-  top: -2px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--ok);
-  color: var(--bg);
-  display: grid;
-  place-items: center;
-  box-shadow: 0 0 8px color-mix(in srgb, var(--ok) 70%, transparent);
-  z-index: 2;
-  pointer-events: none;
-}
-.ring-center {
-  position: absolute; inset: 0;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  z-index: 1;
-}
-.ring-center .val { font-size: 20px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
-.ring-center .unit { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
 .ring-card h3 { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); font-weight: 600; }
 .ring-card .delta { font-size: 12px; margin-top: 4px; font-weight: 600; }
-.delta.under { color: var(--warn); }
-.delta.over-bad { color: var(--danger); }
-.delta.over-good, .delta.on-track { color: var(--ok); }
 
 /* Macro strip */
 .macro-strip, .insight {
@@ -390,43 +426,112 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
 }
 .section-title h2 { font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
 .section-title span { font-size: 12px; color: var(--text-muted); }
-.log-list { display: flex; flex-direction: column; gap: 8px; }
-.log-row {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 8px 12px;
+.log-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 76px; }
+
+/* Swipeable log row container */
+.log-row-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.log-row-wrap .delete-bg {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 80px;
+  background: var(--danger);
+  display: flex;
   align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 600;
+  font-size: 14px;
+}
+.log-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 12px 12px 12px 14px;
   animation: rise 0.3s ease;
+  position: relative;
+  z-index: 1;
+  transition: transform 0.2s ease;
+  cursor: pointer;
+  min-height: 64px;
 }
+.log-row.swiping { transition: none; }
 .log-row.just-added { box-shadow: 0 0 0 2px var(--accent); }
-.log-meta { min-width: 0; }
+.log-row.treat { border-left: 4px solid var(--danger); padding-left: 10px; }
+.log-meta { flex: 1; min-width: 0; }
 .log-meta h4 { font-size: 14.5px; font-weight: 600; line-height: 1.25; }
 .log-meta p { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 .cat-dot {
   display: inline-block; width: 7px; height: 7px; border-radius: 50%;
   margin-right: 6px; vertical-align: middle;
 }
-.row-actions { display: flex; align-items: center; gap: 6px; }
+.row-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+
+/* Single stepper with 44px tap targets */
 .stepper {
-  display: flex; align-items: center; gap: 0;
+  display: flex;
+  align-items: center;
+  gap: 0;
   background: var(--surface-2);
   border-radius: 999px;
   border: 1px solid var(--border);
 }
 .stepper button {
-  width: 32px; height: 32px; font-size: 16px; color: var(--text);
+  width: 44px;
+  height: 44px;
+  font-size: 18px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
 }
-.stepper .qty { min-width: 28px; text-align: center; font-weight: 650; font-size: 13px; }
+.stepper button:active { background: var(--surface-3); }
+.stepper .qty {
+  min-width: 36px;
+  text-align: center;
+  font-weight: 650;
+  font-size: 14px;
+  padding: 0 2px;
+}
 .ghost {
   width: 32px; height: 32px; border-radius: 8px; color: var(--text-muted);
   display: grid; place-items: center;
 }
 .ghost:hover { background: var(--danger-soft); color: var(--danger); }
 .add-bar { margin: 14px 0 8px; display: flex; gap: 8px; }
+
+/* Floating add button */
+.fab-add {
+  position: fixed;
+  bottom: calc(var(--tabbar-h) + var(--safe-b) + 12px);
+  right: 16px;
+  z-index: 25;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #1A140E;
+  font-size: 28px;
+  font-weight: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(232, 155, 92, 0.4);
+  -webkit-tap-highlight-color: transparent;
+}
+.fab-add:active { transform: scale(0.95); }
+@media (min-width: 640px) {
+  .fab-add { right: calc(50% - 490px + 16px); }
+}
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   border-radius: 12px; padding: 12px 16px; font-weight: 650; font-size: 14px;
@@ -476,11 +581,11 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
   padding: 14px;
   text-align: left;
   display: flex; flex-direction: column; gap: 8px;
-  transition: transform 0.12s, border-color 0.15s, background 0.15s;
+  transition: border-color 0.15s, background 0.15s;
   width: 100%;
 }
 .food-card:hover { border-color: var(--border-strong); background: var(--surface-2); }
-.food-card:active { transform: scale(0.99); }
+.food-card.treat { border-left: 4px solid var(--danger); padding-left: 10px; }
 .food-card header { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
 .food-card h4 { font-size: 15px; font-weight: 650; line-height: 1.3; }
 .pill {
@@ -643,12 +748,8 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
 .food-card, .log-row { position: relative; }
 .food-card { cursor: pointer; }
 .log-row.treat, .food-card.treat {
-  background: var(--danger-soft);
-  background: color-mix(in srgb, var(--danger) 22%, var(--surface));
-  border-color: var(--danger);
-  box-shadow: inset 4px 0 0 var(--danger);
+  border-left-color: var(--danger);
 }
-.food-card.treat:hover { background: color-mix(in srgb, var(--danger) 28%, var(--surface-2)); }
 .treat-badge {
   display: inline-block; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700;
   padding: 2px 7px; border-radius: 999px; background: var(--danger-soft); color: var(--danger);
@@ -667,16 +768,26 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
 }
 .half-ctl button:active { transform: scale(0.95); }
 .last-ate {
-  display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 14px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-  font-size: 14px; font-weight: 600; animation: rise 0.3s ease;
+  display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 6px 12px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  font-size: 13px; font-weight: 500; color: var(--text-muted);
 }
-.last-ate .la-ico { font-size: 16px; }
+.last-ate .la-ico { font-size: 14px; }
+.summary-row {
+  display: flex; gap: 8px; margin: 0 0 8px; flex-wrap: wrap;
+}
+.summary-chip {
+  display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  font-size: 12px; font-weight: 600;
+}
+.summary-chip.treat { border-left: 3px solid var(--danger); }
+.summary-chip.beer { border-left: 3px solid var(--beer); }
 .treat-summary {
-  display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 9px 14px; font-size: 14px; font-weight: 600;
-  background: var(--danger-soft); background: color-mix(in srgb, var(--danger) 12%, var(--surface));
-  border: 1px solid var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent);
-  border-radius: 14px; color: var(--text);
+  display: flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 6px 10px; font-size: 12px; font-weight: 600;
+  background: var(--surface); border: 1px solid var(--border);
+  border-left: 3px solid var(--danger);
+  border-radius: 10px; color: var(--text);
 }
 .today-count { color: var(--accent); font-weight: 700; }
 .tap-hint { font-size: 12px; color: var(--text-muted); margin: 0 0 10px; }
@@ -1507,6 +1618,7 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     d.setDate(d.getDate() + n);
     return toISO(d);
   }
+  function prevDay(iso) { return addDays(iso, -1); }
   function formatLong(iso) {
     return parseISO(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   }
@@ -2130,6 +2242,39 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     firestoreWriteDay(date, state.days[date] || []);
   }
   var pendingUndo = null;
+  var pendingEntryUndo = null;
+  var entryUndoTimer = null;
+  function removeEntryWithUndo(date, entryId) {
+    var entries = state.days[date] || [];
+    var entry = null;
+    for (var i = 0; i < entries.length; i++) {
+      if (entries[i].id === entryId) { entry = deepClone(entries[i]); break; }
+    }
+    removeEntry(date, entryId);
+    if (entry) {
+      pendingEntryUndo = { date: date, entry: entry };
+      clearTimeout(entryUndoTimer);
+      entryUndoTimer = setTimeout(commitEntryUndo, 5000);
+      toast("Removed " + (entry.name || "item"), { undo: true, duration: 5000 });
+    }
+    render();
+  }
+  function commitEntryUndo() { pendingEntryUndo = null; }
+  function undoRemoveEntry() {
+    var u = pendingEntryUndo;
+    pendingEntryUndo = null;
+    clearTimeout(entryUndoTimer);
+    if (!u || !u.entry) return;
+    state.days[u.date] = state.days[u.date] || [];
+    state.days[u.date].push(u.entry);
+    saveState();
+    firestoreWriteDay(u.date, state.days[u.date]);
+    toast("Restored " + (u.entry.name || "item"));
+    render();
+  }
+  function swipeDeleteEntry(entryId) {
+    removeEntryWithUndo(ui.date, entryId);
+  }
   function snapshotEntriesForFood(id, food) {
     if (!food) return;
     Object.keys(state.days).forEach(function (date) {
@@ -2470,24 +2615,16 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     var html = "";
     html += dateNavHtml();
     html += lastAteHtml(ui.date);
-    html += '<div class="rings" data-testid="rings">';
-    html += ringCard("kcal", "Calories", showKcal(t.kcal), "kcal", t.kcal, TARGETS.kcal, "limit", cal, "kcal-value", "kcal-delta");
-    html += ringCard("protein", "Protein", showMacro(t.protein), "g", t.protein, TARGETS.protein, "goal", pro, "protein-value", "protein-delta");
-    html += ringCard("fiber", "Fiber", showMacro(t.fiber), "g", t.fiber, TARGETS.fiberMin, "goal", fib, "fiber-value", "fiber-delta");
+    
+    html += '<div class="rings-row" data-testid="rings">';
+    html += ringItem("kcal", "Cal", showKcal(t.kcal), "kcal", t.kcal, TARGETS.kcal, "limit", cal, "kcal-value", "kcal-delta");
+    html += ringItem("protein", "Protein", showMacro(t.protein), "g", t.protein, TARGETS.protein, "goal", pro, "protein-value", "protein-delta");
+    html += ringItem("fiber", "Fiber", showMacro(t.fiber), "g", t.fiber, TARGETS.fiberMin, "goal", fib, "fiber-value", "fiber-delta");
     html += "</div>";
-
-    html += '<div class="macro-strip">';
-    html += '<h3>Carbs &amp; fat</h3>';
-    html += '<div class="macro-nums">';
-    html += '<div><strong class="num" data-testid="carbs-value">' + showMacro(t.carbs) + " g</strong><span>Carbs</span></div>";
-    html += '<div><strong class="num" data-testid="fat-value">' + showMacro(t.fat) + " g</strong><span>Fat</span></div>";
-    html += "</div>";
-    html += '<div class="split" aria-hidden="true">';
-    html += '<span style="width:' + (macroSum ? (pCal / macroSum * 100) : 0) + '%;background:var(--protein)"></span>';
-    html += '<span style="width:' + (macroSum ? (cCal / macroSum * 100) : 0) + '%;background:var(--carb)"></span>';
-    html += '<span style="width:' + (macroSum ? (fCal / macroSum * 100) : 0) + '%;background:var(--fat)"></span>';
-    html += "</div>";
-    html += '<div class="legend"><span><i style="background:var(--protein)"></i>Protein</span><span><i style="background:var(--carb)"></i>Carbs</span><span><i style="background:var(--fat)"></i>Fat</span></div>';
+    
+    html += '<div class="macro-mini" data-testid="macro-mini">';
+    html += '<span><i style="background:var(--carb)"></i><b data-testid="carbs-value">' + showMacro(t.carbs) + '</b> carbs</span>';
+    html += '<span><i style="background:var(--fat)"></i><b data-testid="fat-value">' + showMacro(t.fat) + '</b> fat</span>';
     html += "</div>";
 
     if (t.beerKcal > 0 && t.kcal > 0) {
@@ -2513,27 +2650,21 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
         var added = e.id === ui.highlightId ? " just-added" : "";
         var treat = isTreatEntry(e);
         var ts = cleanTimes(e.times);
-        html += '<div class="log-row' + (treat ? " treat" : "") + added + '" data-entry-id="' + esc(e.id) + '" data-treat="' + (treat ? "1" : "0") + '">';
+        html += '<div class="log-row-wrap" data-entry-id="' + esc(e.id) + '">';
+        html += '<div class="delete-bg">Delete</div>';
+        html += '<div class="log-row' + (treat ? " treat" : "") + added + '" data-action="edit-entry" data-id="' + esc(e.id) + '" data-treat="' + (treat ? "1" : "0") + '">';
         html += '<div class="log-meta"><h4><span class="cat-dot" style="background:var(--' + (e.category === "beer" ? "beer" : e.category === "drink" ? "carb" : e.category === "recipe" ? "accent" : "fat") + ')"></span>' + esc(e.name) + (e.estimated ? ' <span class="est">est</span>' : "") + (treat ? ' <span class="treat-badge">treat</span>' : "") + "</h4>";
-        html += "<p>" + esc(e.servingLabel || "1 serving") + " · <span class='num'>" + showKcal(kcal) + " cal</span> · " + showMacro(p) + " g protein</p></div>";
+        html += "<p>" + esc(e.servingLabel || "1 serving") + " · <span class='num'>" + showKcal(kcal) + " cal</span> · " + showMacro(p) + " g protein</p>";
+        html += '<p class="times' + (ts.length ? "" : " none") + '" data-testid="times-' + esc(e.id) + '">' + (ts.length ? "🕒 " + esc(timesText(e, ui.date)) : "time not logged") + "</p></div>";
         html += '<div class="row-actions">';
         html += '<div class="stepper">';
-        html += '<button type="button" data-action="qty-dec" data-id="' + esc(e.id) + '" aria-label="Remove one serving" data-testid="dec-' + esc(e.id) + '">−</button>';
+        html += '<button type="button" data-action="qty-half-dec" data-id="' + esc(e.id) + '" aria-label="Remove half serving" data-testid="dec-' + esc(e.id) + '">−</button>';
         html += '<span class="qty num" data-testid="qty-' + esc(e.id) + '">' + showMacro(e.qty) + "</span>";
-        html += '<button type="button" data-action="qty-inc" data-id="' + esc(e.id) + '" aria-label="Add one serving" data-testid="inc-' + esc(e.id) + '">+</button>';
-        html += "</div>";
-        html += '<button type="button" class="ghost" data-action="edit-entry" data-id="' + esc(e.id) + '" title="Edit">✎</button>';
-        html += '<button type="button" class="ghost" data-action="remove-entry" data-id="' + esc(e.id) + '" aria-label="Remove">×</button>';
-        html += "</div>";
-        html += '<div class="log-sub"><span class="times' + (ts.length ? "" : " none") + '" data-testid="times-' + esc(e.id) + '">' + (ts.length ? "🕒 " + esc(timesText(e, ui.date)) : "time not logged") + "</span>";
-        html += '<span class="half-ctl" aria-label="Half serving"><button type="button" data-action="qty-half-dec" data-id="' + esc(e.id) + '" aria-label="Remove half a serving" data-testid="hdec-' + esc(e.id) + '">−½</button><button type="button" data-action="qty-half-inc" data-id="' + esc(e.id) + '" aria-label="Add half a serving" data-testid="hinc-' + esc(e.id) + '">+½</button></span></div>';
-        html += "</div>";
+        html += '<button type="button" data-action="qty-half-inc" data-id="' + esc(e.id) + '" aria-label="Add half serving" data-testid="inc-' + esc(e.id) + '">+</button>';
+        html += "</div></div></div></div>";
       });
       html += "</div>";
     }
-    html += '<div class="add-bar">';
-    html += '<button type="button" class="btn btn-primary" data-action="open-add" data-testid="add-food-btn">' + icon("plus") + " Add food</button>";
-    html += "</div>";
     return html;
   }
 
@@ -2550,6 +2681,22 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
       '<div class="ring-center"><div class="val num" data-testid="' + valueTest + '">' + esc(value) + "</div>" +
       '<div class="unit">' + esc(unit) + "</div></div></div>" +
       "<h3>" + esc(label) + "</h3>" +
+      '<div class="delta ' + status.cls + '" data-testid="' + deltaTest + '">' + esc(status.text) + "</div></div>";
+  }
+  
+  function ringItem(kind, label, value, unit, metricValue, target, mode, status, valueTest, deltaTest) {
+    var m = ringMetrics(kind, metricValue, target, mode);
+    var svg = '<svg viewBox="0 0 120 120" aria-hidden="true" class="ring-svg" data-testid="ring-' + kind + '" data-ring="' + kind +
+      '" data-first="' + m.first.toFixed(4) + '" data-lap="' + m.lap.toFixed(4) + '" data-mode="' + mode + '" data-met="' + (m.met ? "1" : "0") + '">' +
+      '<circle class="ring-bg" cx="60" cy="60" r="48"></circle>' +
+      '<circle class="ring-base" cx="60" cy="60" r="48" pathLength="100" stroke="' + m.baseColor + '"></circle>' +
+      (m.lap > 0 ? '<circle class="ring-lap" cx="60" cy="60" r="48" pathLength="100" stroke="' + m.lapColor + '"></circle>' : "") +
+      "</svg>";
+    return '<div class="ring-item"><div class="ring-wrap' + (m.glow ? " is-goal" : "") + '">' + svg +
+      (m.check ? ringCheckHtml(kind) : "") +
+      '<div class="ring-center"><div class="val num" data-testid="' + valueTest + '">' + esc(value) + "</div>" +
+      '<div class="unit">' + esc(unit) + "</div></div></div>" +
+      '<span class="label">' + esc(label) + "</span>" +
       '<div class="delta ' + status.cls + '" data-testid="' + deltaTest + '">' + esc(status.text) + "</div></div>";
   }
 
@@ -2574,10 +2721,46 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     return (f.name + " " + (f.servingLabel || "") + " " + (f.notes || "")).toLowerCase().indexOf(q) !== -1;
   }
 
+  function getLogCounts() {
+    var counts = {};
+    Object.keys(state.days).forEach(function (date) {
+      (state.days[date] || []).forEach(function (e) {
+        if (e.foodId) counts[e.foodId] = (counts[e.foodId] || 0) + 1;
+      });
+    });
+    return counts;
+  }
+  function getRecentFoodIds() {
+    var recent = [];
+    var dates = Object.keys(state.days).sort().reverse().slice(0, 7);
+    dates.forEach(function (date) {
+      (state.days[date] || []).forEach(function (e) {
+        if (e.foodId && recent.indexOf(e.foodId) === -1) recent.push(e.foodId);
+      });
+    });
+    return recent;
+  }
+  
   function libraryCardsHtml(opts) {
     opts = opts || {};
     var foods = Object.keys(state.foods).map(function (id) { return state.foods[id]; });
-    foods.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    
+    if (opts.sortForAdd) {
+      var logCounts = getLogCounts();
+      var recent = getRecentFoodIds();
+      foods.sort(function (a, b) {
+        var aRecent = recent.indexOf(a.id), bRecent = recent.indexOf(b.id);
+        var aFreq = logCounts[a.id] || 0, bFreq = logCounts[b.id] || 0;
+        if (aRecent !== -1 && bRecent === -1) return -1;
+        if (bRecent !== -1 && aRecent === -1) return 1;
+        if (aRecent !== -1 && bRecent !== -1) return aRecent - bRecent;
+        if (aFreq !== bFreq) return bFreq - aFreq;
+        return a.name.localeCompare(b.name);
+      });
+    } else {
+      foods.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    }
+    
     foods = foods.filter(foodMatches);
     if (!foods.length) {
       return '<div class="empty"><strong>No matches</strong>Try another search, or add a custom food.</div>';
@@ -2692,11 +2875,15 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     var m = ui.modal;
     if (!m) return "";
     if (m.type === "add-sheet") {
+      var yest = prevDay(ui.date);
+      var yEntries = dayEntries(yest);
+      var hasYest = yEntries.length > 0;
       return '<div class="overlay" data-action="close-modal"><div class="sheet" data-stop="1"><div class="sheet-head"><h2>Add to ' + esc(formatLong(ui.date)) + '</h2><button type="button" class="icon-btn" data-action="close-modal" aria-label="Close">' + icon("close") + "</button></div>" +
         '<div class="sheet-body">' +
-        '<div class="add-bar" style="margin-top:0"><button type="button" class="btn btn-primary" data-action="open-scan" data-source="log" data-testid="scan-btn-add">&#128247; Scan</button><button type="button" class="btn btn-secondary" data-action="new-food">Custom food</button><button type="button" class="btn btn-secondary" data-action="new-recipe">New recipe</button></div>' +
-        '<p class="tap-hint">Tap a card to add one serving. Tap again to add another. It updates the same line.</p>' +
-        filterBarHtml() + libraryCardsHtml() +
+        '<div class="add-bar" style="margin-top:0;flex-wrap:wrap"><button type="button" class="btn btn-primary" data-action="open-scan" data-source="log" data-testid="scan-btn-add">&#128247; Scan</button><button type="button" class="btn btn-secondary" data-action="new-food">Custom</button><button type="button" class="btn btn-secondary" data-action="new-recipe">Recipe</button>' +
+        (hasYest ? '<button type="button" class="btn btn-secondary" data-action="repeat-yesterday" data-testid="repeat-yesterday">🔁 Yesterday</button>' : "") + '</div>' +
+        '<p class="tap-hint">Tap Add to log it. Tap again to add another serving.</p>' +
+        filterBarHtml() + libraryCardsHtml({ sortForAdd: true }) +
         "</div></div></div>";
     }
     if (m.type === "food-form" || m.type === "recipe-form" || m.type === "edit-food") {
@@ -2888,7 +3075,7 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
 
     root.innerHTML =
       '<div class="app">' +
-        '<header class="header"><div class="brand"><div class="mark">G</div><div><h1>Gabe\'s Kitchen</h1><p>Charlie\'s food log</p></div></div>' +
+        '<header class="header"><div class="brand"><div class="mark">G</div><div><h1>Gabe\'s Kitchen</h1><p>Food tracker</p></div></div>' +
         '<div class="header-actions">' +
           saveInd +
           '<button type="button" class="icon-btn" data-action="toggle-theme" aria-label="Toggle theme" title="Theme">' + (state.theme === "dark" ? icon("sun") : icon("moon")) + "</button>" +
@@ -2902,6 +3089,7 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
         "</nav>" +
         '<main data-testid="main">' + body + "</main>" +
       "</div>" +
+      (ui.tab === "today" ? '<button type="button" class="fab-add" data-action="open-add" data-testid="add-food-btn" aria-label="Add food">+</button>' : "") +
       modalHtml() +
       (ui.toast ? '<div class="toast" data-testid="toast"><span class="toast-msg">' + esc(ui.toast) + "</span>" +
         (ui.toastUndo ? '<button type="button" class="toast-undo" data-action="toast-undo" data-testid="toast-undo">Undo</button>' : "") + "</div>" : "");
@@ -2955,10 +3143,13 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
   function handleClick(e) {
     var card = e.target.closest(".food-card");
     if (card && !e.target.closest("button, a, input, select, textarea, label")) {
-      onAddFood(card.getAttribute("data-food-id"));
+      var fid = card.getAttribute("data-food-id");
+      ui.modal = { type: "recipe-detail", foodId: fid };
+      render();
       return;
     }
     var t = e.target.closest("[data-action]");
+    if (t && t.classList.contains("log-row") && e.target.closest(".row-actions")) return;
     if (!t) {
       if (ui.menu && !e.target.closest(".menu") && !e.target.closest('[data-action="toggle-menu"]')) {
         ui.menu = false;
@@ -3048,6 +3239,31 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     }
 
     if (action === "prev-day") { ui.date = addDays(ui.date, -1); render(); return; }
+    if (action === "repeat-yesterday") {
+      var yest = addDays(ui.date, -1);
+      var yEntries = dayEntries(yest);
+      var target = state.days[ui.date] = state.days[ui.date] || [];
+      var tms = timesForDay(ui.date);
+      yEntries.forEach(function (e) {
+        var sig = entrySig(e);
+        var existing = target.filter(function (x) { return entrySig(x) === sig; })[0];
+        if (existing) {
+          existing.qty = round1((Number(existing.qty) || 0) + (Number(e.qty) || 0));
+          if (tms.length) existing.times = mergeTimes(existing.times, tms);
+        } else {
+          var copy = deepClone(e);
+          copy.id = uid("e");
+          copy.times = tms.slice();
+          target.push(copy);
+        }
+      });
+      saveState();
+      firestoreWriteDay(ui.date, state.days[ui.date] || []);
+      ui.modal = null;
+      toast("Copied " + yEntries.length + " items from yesterday");
+      render();
+      return;
+    }
     if (action === "next-day") { ui.date = addDays(ui.date, 1); render(); return; }
     if (action === "jump-today") { ui.date = todayISO(); render(); return; }
     if (action === "tab") { ui.tab = id === "pantry" ? "today" : id; ui.menu = false; render(); return; }
@@ -3085,10 +3301,8 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     if (action === "qty-half-dec") { bumpQty(ui.date, id, -0.5); render(); return; }
     if (action === "edit-entry") { ui.modal = { type: "edit-entry", entryId: id }; render(); return; }
     if (action === "remove-entry") {
-      removeEntry(ui.date, id);
       ui.modal = null;
-      toast("Removed");
-      render();
+      removeEntryWithUndo(ui.date, id);
       return;
     }
     if (action === "open-date") { ui.date = id; ui.tab = "today"; render(); return; }
@@ -3104,8 +3318,12 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
       return;
     }
     if (action === "toast-undo") {
-      undoDeleteFood();
-      render();
+      if (pendingEntryUndo) {
+        undoRemoveEntry();
+      } else {
+        undoDeleteFood();
+        render();
+      }
       return;
     }
     if (action === "export") {
@@ -3945,11 +4163,50 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
   }
 
   applyTheme();
-  document.getElementById("app").addEventListener("click", handleClick);
-  document.getElementById("app").addEventListener("change", handleChange);
-  document.getElementById("app").addEventListener("input", handleInput);
-  document.getElementById("app").addEventListener("submit", handleSubmit);
+  var appEl = document.getElementById("app");
+  appEl.addEventListener("click", handleClick);
+  appEl.addEventListener("change", handleChange);
+  appEl.addEventListener("input", handleInput);
+  appEl.addEventListener("submit", handleSubmit);
   ensureImportInput();
+  
+  /* Swipe-to-delete for log rows */
+  var swipeState = null;
+  appEl.addEventListener("touchstart", function (e) {
+    var wrap = e.target.closest(".log-row-wrap");
+    if (!wrap) return;
+    var t = e.touches[0];
+    swipeState = { wrap: wrap, row: wrap.querySelector(".log-row"), startX: t.clientX, currentX: t.clientX, startY: t.clientY, moved: false };
+    swipeState.row.classList.add("swiping");
+  }, { passive: true });
+  appEl.addEventListener("touchmove", function (e) {
+    if (!swipeState) return;
+    var t = e.touches[0];
+    var dx = t.clientX - swipeState.startX;
+    var dy = t.clientY - swipeState.startY;
+    if (!swipeState.moved && Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) { swipeState = null; return; }
+    if (Math.abs(dx) > 10) swipeState.moved = true;
+    if (swipeState.moved) {
+      var x = Math.min(0, Math.max(-80, dx));
+      swipeState.currentX = t.clientX;
+      swipeState.row.style.transform = "translateX(" + x + "px)";
+    }
+  }, { passive: true });
+  appEl.addEventListener("touchend", function () {
+    if (!swipeState) return;
+    var row = swipeState.row;
+    var wrap = swipeState.wrap;
+    var dx = swipeState.currentX - swipeState.startX;
+    row.classList.remove("swiping");
+    if (dx < -50) {
+      row.style.transform = "translateX(-100%)";
+      var id = wrap.getAttribute("data-entry-id");
+      setTimeout(function () { swipeDeleteEntry(id); }, 180);
+    } else {
+      row.style.transform = "";
+    }
+    swipeState = null;
+  });
 
   setInterval(refreshLastAte, 60000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshLastAte(); });
@@ -4074,6 +4331,12 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
       storageStatus.persistent = false;
       storageStatus.backend = "memory";
       ui.saveFlash = "off";
+      render();
+    },
+    __mockSignIn: function (mockUser) {
+      currentUser = mockUser || { uid: 'test-uid', email: 'test@test.com' };
+      authLoading = false;
+      authorizationError = null;
       render();
     },
     __testSeedBump: function (newVersion, extraFood) {
