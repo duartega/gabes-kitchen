@@ -367,6 +367,7 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
 .btn-primary:hover { filter: brightness(1.05); }
 .btn-secondary { background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text); }
 .btn-danger { background: var(--danger-soft); color: var(--danger); }
+.btn-danger:hover { filter: brightness(1.05); }
 .btn-ghost { color: var(--accent); }
 .empty {
   text-align: center; padding: 36px 16px; color: var(--text-muted);
@@ -514,10 +515,18 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
   position: fixed; left: 50%; bottom: calc(var(--tabbar-h) + var(--safe-b) + 16px);
   transform: translateX(-50%);
   background: var(--text); color: var(--bg);
-  padding: 10px 16px; border-radius: 999px; font-weight: 650; font-size: 13px;
+  padding: 8px 8px 8px 16px; border-radius: 999px; font-weight: 650; font-size: 13px;
   z-index: 80; box-shadow: var(--shadow); animation: fade 0.2s ease;
-  white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis;
+  display: flex; align-items: center; gap: 10px;
+  max-width: calc(100% - 32px);
 }
+.toast-msg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast-undo {
+  flex-shrink: 0; background: var(--accent); color: #1A140E;
+  border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 12px;
+}
+.icon-btn.danger { color: var(--danger); }
+.food-card header .icon-btn.danger { width: 34px; height: 34px; flex-shrink: 0; margin: -4px -2px 0 0; }
 .menu {
   position: absolute; right: 0; top: 46px; z-index: 40;
   background: var(--surface); border: 1px solid var(--border-strong);
@@ -665,7 +674,7 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
   "use strict";
 
   var STORAGE_KEY = "gabes-kitchen:data";
-  var SEED_VERSION = 4;
+  var SEED_VERSION = 5;
   var TARGETS = { kcal: 1700, protein: 150, fiberMin: 25, fiberMax: 30 };
   var CIRC = 2 * Math.PI * 48; // r=48
 
@@ -1019,6 +1028,23 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     return map;
   }
   function barcodeKey(c) { return String(c || "").replace(/\D/g, "").replace(/^0+/, ""); }
+  function uniqStrings(arr) {
+    var out = [], seen = {};
+    (arr || []).forEach(function (x) {
+      var s = String(x == null ? "" : x);
+      if (!s || seen[s]) return;
+      seen[s] = true;
+      out.push(s);
+    });
+    return out;
+  }
+  function listHas(arr, v) { return (arr || []).indexOf(v) !== -1; }
+  function listAdd(arr, v) {
+    arr = arr || [];
+    if (v && arr.indexOf(v) === -1) arr.push(v);
+    return arr;
+  }
+  function listRemove(arr, v) { return (arr || []).filter(function (x) { return x !== v; }); }
   function macrosClose(a, b) {
     return ["kcal", "protein", "carbs", "fat", "fiber"].every(function (k) {
       return Math.abs((Number(a[k]) || 0) - (Number(b[k]) || 0)) < 0.2;
@@ -1035,7 +1061,9 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
       days: deepClone(SEED.days),
       pantry: SEED.pantry.map(function (p) { return Object.assign({ origin: "seed" }, p); }),
       modifiedFoodIds: [],
-      modifiedPantryIds: []
+      modifiedPantryIds: [],
+      deletedFoodIds: [],
+      deletedBarcodes: []
     };
   }
   function mergeWithSeed(local) {
@@ -1046,12 +1074,22 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
       days: local.days && typeof local.days === "object" ? Object.assign({}, local.days) : {},
       pantry: Array.isArray(local.pantry) ? local.pantry.slice() : [],
       modifiedFoodIds: Array.isArray(local.modifiedFoodIds) ? local.modifiedFoodIds.slice() : [],
-      modifiedPantryIds: Array.isArray(local.modifiedPantryIds) ? local.modifiedPantryIds.slice() : []
+      modifiedPantryIds: Array.isArray(local.modifiedPantryIds) ? local.modifiedPantryIds.slice() : [],
+      deletedFoodIds: uniqStrings(local.deletedFoodIds),
+      deletedBarcodes: uniqStrings((local.deletedBarcodes || []).map(barcodeKey))
     };
     var modifiedFoods = {};
     next.modifiedFoodIds.forEach(function (id) { modifiedFoods[id] = true; });
 
+    var tombIds = {}, tombBc = {};
+    next.deletedFoodIds.forEach(function (id) { tombIds[id] = true; });
+    next.deletedBarcodes.forEach(function (b) { tombBc[b] = true; });
+
     SEED.foods.forEach(function (sf) {
+      if (tombIds[sf.id] || (sf.barcode && tombBc[barcodeKey(sf.barcode)])) {
+        delete next.foods[sf.id];
+        return;
+      }
       var existing = next.foods[sf.id];
       if (!existing) {
         next.foods[sf.id] = Object.assign({ origin: "seed" }, sf);
@@ -1154,7 +1192,9 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
       days: state.days,
       pantry: state.pantry,
       modifiedFoodIds: state.modifiedFoodIds,
-      modifiedPantryIds: state.modifiedPantryIds
+      modifiedPantryIds: state.modifiedPantryIds,
+      deletedFoodIds: state.deletedFoodIds || [],
+      deletedBarcodes: state.deletedBarcodes || []
     };
   }
 
@@ -1479,6 +1519,75 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     state.days[date] = (state.days[date] || []).filter(function (x) { return x.id !== entryId; });
     saveState();
   }
+  var pendingUndo = null;
+  function snapshotEntriesForFood(id, food) {
+    if (!food) return;
+    Object.keys(state.days).forEach(function (date) {
+      (state.days[date] || []).forEach(function (e) {
+        if (e.foodId !== id) return;
+        if (!e.name) e.name = food.name;
+        if (e.servingLabel == null || e.servingLabel === "") e.servingLabel = food.servingLabel || "";
+        if (!e.category) e.category = food.category;
+        ["kcal", "protein", "carbs", "fat", "fiber", "caffeine"].forEach(function (k) {
+          if (e[k] == null || (typeof e[k] === "number" && !isFinite(e[k]))) e[k] = Number(food[k]) || 0;
+        });
+        if (e.treat == null) e.treat = !!food.treat;
+        if (e.estimated == null) e.estimated = !!food.estimated;
+      });
+    });
+  }
+  function tombstoneFood(food) {
+    if (!food) return { ids: [], barcodes: [] };
+    var addedIds = [], addedBc = [];
+    state.deletedFoodIds = state.deletedFoodIds || [];
+    state.deletedBarcodes = state.deletedBarcodes || [];
+    function addId(id) {
+      if (!id || listHas(state.deletedFoodIds, id)) return;
+      state.deletedFoodIds.push(id);
+      addedIds.push(id);
+    }
+    function addBc(bc) {
+      var k = barcodeKey(bc);
+      if (!k || listHas(state.deletedBarcodes, k)) return;
+      state.deletedBarcodes.push(k);
+      addedBc.push(k);
+    }
+    addId(food.id);
+    if (food.barcode) {
+      addBc(food.barcode);
+      SEED.foods.forEach(function (sf) {
+        if (sf.barcode && barcodeKey(sf.barcode) === barcodeKey(food.barcode)) addId(sf.id);
+      });
+    }
+    return { ids: addedIds, barcodes: addedBc };
+  }
+  function clearTombstones(ids, barcodes) {
+    (ids || []).forEach(function (id) { state.deletedFoodIds = listRemove(state.deletedFoodIds, id); });
+    (barcodes || []).forEach(function (b) { state.deletedBarcodes = listRemove(state.deletedBarcodes, b); });
+  }
+  function commitPendingUndo() { pendingUndo = null; }
+  function deleteFoodFromLibrary(id) {
+    var food = state.foods[id];
+    if (!food) return;
+    snapshotEntriesForFood(id, food);
+    var copy = deepClone(food);
+    var marks = tombstoneFood(food);
+    delete state.foods[id];
+    saveState();
+    ui.modal = null;
+    ui.confirm = null;
+    pendingUndo = { food: copy, ids: marks.ids, barcodes: marks.barcodes };
+    toast("Deleted " + food.name, { undo: true, duration: 5000 });
+  }
+  function undoDeleteFood() {
+    var u = pendingUndo;
+    pendingUndo = null;
+    if (!u || !u.food) return;
+    clearTombstones(u.ids, u.barcodes);
+    state.foods[u.food.id] = u.food;
+    saveState();
+    toast("Restored " + u.food.name);
+  }
   function weekDates(endIso) {
     var out = [];
     for (var i = 6; i >= 0; i--) out.push(addDays(endIso, -i));
@@ -1503,14 +1612,18 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
   var toastTimer = null;
   var highlightTimer = null;
 
-  function toast(msg) {
+  function toast(msg, opts) {
+    opts = opts || {};
     ui.toast = String(msg);
+    ui.toastUndo = !!opts.undo;
     render();
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
       ui.toast = null;
+      ui.toastUndo = false;
+      if (opts.undo) commitPendingUndo();
       render();
-    }, 2200);
+    }, opts.duration || 2200);
   }
   function applyTheme() {
     document.documentElement.setAttribute("data-theme", state.theme);
@@ -1531,7 +1644,8 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
       today: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/><path d="M8 14h3"/></svg>',
       week: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V9l4 6 4-10 4 8 4-4v10H4z"/></svg>',
       pantry: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h16l-1 12H5L4 8z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg>',
-      library: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="6" height="16" rx="1.5"/><rect x="14" y="4" width="6" height="16" rx="1.5"/></svg>'
+      library: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="6" height="16" rx="1.5"/><rect x="14" y="4" width="6" height="16" rx="1.5"/></svg>',
+      trash: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7h14M10 7V5h4v2M8 7l1 12h6l1-12"/></svg>'
     };
     return icons[name] || "";
   }
@@ -1861,7 +1975,11 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     var html = '<div class="cards library-grid">';
     foods.forEach(function (f) {
       html += '<div class="food-card' + (f.treat ? " treat" : "") + '" data-food-id="' + esc(f.id) + '" data-treat="' + (f.treat ? "1" : "0") + '">';
-      html += "<header><h4>" + esc(f.name) + "</h4><span class='pills'>" + (f.treat ? "<span class='treat-badge'>treat</span>" : "") + "<span class='pill " + esc(f.category) + "'>" + esc(CAT_LABEL[f.category] || f.category) + "</span></span></header>";
+      html += "<header><h4>" + esc(f.name) + "</h4><span class='pills'>" + (f.treat ? "<span class='treat-badge'>treat</span>" : "") + "<span class='pill " + esc(f.category) + "'>" + esc(CAT_LABEL[f.category] || f.category) + "</span></span>";
+      if (opts.manage) {
+        html += '<button type="button" class="icon-btn danger" data-action="ask-delete-food" data-id="' + esc(f.id) + '" aria-label="Delete ' + esc(f.name) + '" data-testid="delete-card-' + esc(f.id) + '">' + icon("trash") + "</button>";
+      }
+      html += "</header>";
       html += '<div class="macros-mini"><span><b>' + showKcal(f.kcal) + "</b> cal</span><span><b>" + showMacro(f.protein) + "</b> P</span><span><b>" + showMacro(f.carbs) + "</b> C</span><span><b>" + showMacro(f.fat) + "</b> F</span><span><b>" + showMacro(f.fiber) + "</b> fi</span>" +
         (f.estimated ? '<span class="est">est</span>' : "") +
         (counts[f.id] ? '<span class="today-count" data-testid="count-' + esc(f.id) + '">×' + showMacro(counts[f.id]) + " on this day</span>" : "") + "</div>";
@@ -1952,10 +2070,10 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
 
   function modalHtml() {
     if (ui.confirm) {
-      return '<div class="overlay" data-action="close-confirm"><div class="sheet" style="max-width:400px;margin:16px" data-stop="1"><div class="sheet-head"><h2>Confirm</h2><button type="button" class="icon-btn" data-action="close-confirm" aria-label="Close">' + icon("close") + "</button></div>" +
-        '<div class="sheet-body"><p style="margin-bottom:16px">' + esc(ui.confirm.message) + "</p>" +
-        '<div class="add-bar"><button type="button" class="btn btn-danger" data-action="confirm-yes">Yes, continue</button>' +
-        '<button type="button" class="btn btn-secondary" data-action="close-confirm">Cancel</button></div></div></div></div>';
+      return '<div class="overlay" data-action="close-confirm" data-testid="confirm-overlay"><div class="sheet" style="max-width:400px;margin:16px" data-stop="1" data-testid="confirm-sheet"><div class="sheet-head"><h2>Confirm</h2><button type="button" class="icon-btn" data-action="close-confirm" aria-label="Close">' + icon("close") + "</button></div>" +
+        '<div class="sheet-body"><p style="margin-bottom:16px" data-testid="confirm-message">' + esc(ui.confirm.message) + "</p>" +
+        '<div class="add-bar"><button type="button" class="btn btn-danger" data-action="confirm-yes" data-testid="confirm-yes">' + esc(ui.confirm.okLabel || "Yes, continue") + "</button>" +
+        '<button type="button" class="btn btn-secondary" data-action="close-confirm" data-testid="confirm-cancel">Cancel</button></div></div></div></div>';
     }
     var m = ui.modal;
     if (!m) return "";
@@ -1997,7 +2115,7 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
         (m.type === "edit-food" ? "" : '<div class="full"><label style="text-transform:none;letter-spacing:0;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text)"><input type="checkbox" name="addToday" checked style="width:auto"> Also add to ' + esc(formatLong(ui.date)) + "</label></div>") +
         "</div>" +
         '<div class="add-bar"><button type="submit" class="btn btn-primary">Save</button>' +
-        (m.type === "edit-food" && f && f.origin === "user" ? '<button type="button" class="btn btn-danger" data-action="delete-food" data-id="' + esc(f.id) + '">Delete from library</button>' : "") +
+        (m.type === "edit-food" && f ? '<button type="button" class="btn btn-danger" data-action="ask-delete-food" data-id="' + esc(f.id) + '" data-testid="delete-food-btn">Delete</button>' : "") +
         "</div></form></div></div></div>";
     }
     if (m.type === "recipe-detail") {
@@ -2015,7 +2133,8 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
       }
       if (food.notes) body += '<div class="note">' + esc(food.notes) + (food.source ? " · Source: " + esc(food.source) : "") + "</div>";
       body += '<div class="add-bar"><button type="button" class="btn btn-primary" data-action="add-food" data-id="' + esc(food.id) + '">Add to ' + esc(formatLong(ui.date)) + "</button>" +
-        '<button type="button" class="btn btn-secondary" data-action="toggle-treat" data-id="' + esc(food.id) + '" data-testid="toggle-treat">' + (food.treat ? "Unflag treat" : "Flag as treat") + "</button></div>";
+        '<button type="button" class="btn btn-secondary" data-action="toggle-treat" data-id="' + esc(food.id) + '" data-testid="toggle-treat">' + (food.treat ? "Unflag treat" : "Flag as treat") + "</button>" +
+        '<button type="button" class="btn btn-danger" data-action="ask-delete-food" data-id="' + esc(food.id) + '" data-testid="delete-food-btn">Delete</button></div>';
       return '<div class="overlay" data-action="close-modal"><div class="sheet" data-stop="1"><div class="sheet-head"><h2>Recipe</h2><button type="button" class="icon-btn" data-action="close-modal" aria-label="Close">' + icon("close") + "</button></div><div class='sheet-body'>" + body + "</div></div></div>";
     }
     if (m.type === "edit-entry") {
@@ -2085,7 +2204,8 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
         '<main data-testid="main">' + body + "</main>" +
       "</div>" +
       modalHtml() +
-      (ui.toast ? '<div class="toast" data-testid="toast">' + esc(ui.toast) + "</div>" : "");
+      (ui.toast ? '<div class="toast" data-testid="toast"><span class="toast-msg">' + esc(ui.toast) + "</span>" +
+        (ui.toastUndo ? '<button type="button" class="toast-undo" data-action="toast-undo" data-testid="toast-undo">Undo</button>' : "") + "</div>" : "");
 
     // restore search focus if needed
     if (ui._focusSearch) {
@@ -2217,15 +2337,19 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
       return;
     }
     if (action === "open-date") { ui.date = id; ui.tab = "today"; render(); return; }
-    if (action === "delete-food") {
-      var used = Object.keys(state.days).some(function (d) {
-        return (state.days[d] || []).some(function (en) { return en.foodId === id; });
-      });
-      delete state.foods[id];
-      markFoodModified(id);
-      saveState();
-      ui.modal = null;
-      toast(used ? "Removed from library (past logs kept)" : "Removed from library");
+    if (action === "ask-delete-food") {
+      var df = state.foods[id];
+      if (!df) return;
+      ui.confirm = {
+        message: "Delete " + df.name + "? Past logs keep their numbers.",
+        okLabel: "Delete",
+        fn: function () { deleteFoodFromLibrary(id); }
+      };
+      render();
+      return;
+    }
+    if (action === "toast-undo") {
+      undoDeleteFood();
       render();
       return;
     }
@@ -2270,7 +2394,9 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
       days: incoming.days || {},
       pantry: incoming.pantry || [],
       modifiedFoodIds: incoming.modifiedFoodIds || [],
-      modifiedPantryIds: incoming.modifiedPantryIds || []
+      modifiedPantryIds: incoming.modifiedPantryIds || [],
+      deletedFoodIds: incoming.deletedFoodIds || [],
+      deletedBarcodes: incoming.deletedBarcodes || []
     });
     ui.saveFlash = "saved";
     saveState();
@@ -2934,6 +3060,9 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
       source: d.manual ? "Barcode (manual entry)" : "Open Food Facts", origin: "user", treat: treat, treatUserSet: true
     };
     var logNow = !!form.elements.logNow.checked;
+    // A rescan after delete is a fresh item, not a silent restore of the old copy.
+    if (pendingUndo && pendingUndo.food && pendingUndo.food.id === food.id) commitPendingUndo();
+    state.deletedFoodIds = listRemove(state.deletedFoodIds, food.id);
     state.foods[food.id] = food;
     saveState();
     closeScanner();
@@ -3036,6 +3165,8 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     timeUtil: { laToMs: laToMs, fmtClock: fmtClock, toLocalInput: toLocalInput, fromLocalInput: fromLocalInput, fmtAgo: fmtAgo },
     lastAteText: lastAteText,
     lastAteInfo: lastAteInfo,
+    deleteFoodFromLibrary: deleteFoodFromLibrary,
+    undoDeleteFood: undoDeleteFood,
     treatSummary: treatSummary,
     dedupeEntries: dedupeEntries
   };
