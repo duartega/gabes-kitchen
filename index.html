@@ -904,13 +904,15 @@ input[type="checkbox"] { min-height: 0; width: auto; }
   padding: 14px; margin-bottom: 12px;
 }
 .chart-card h3 { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 10px; }
-.chart-card svg { display: block; width: 100%; height: auto; }
+.chart-card > svg { display: block; width: 100%; height: auto; }
 .weight-form { display: flex; gap: 8px; align-items: flex-end; margin-top: 12px; }
 .weight-form > div { flex: 1; min-width: 0; }
 .weight-form .btn { min-height: 44px; }
 .weight-list { margin-top: 10px; font-size: 13px; }
-.weight-list div { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-top: 1px solid var(--border); }
-.weight-list .icon-btn { width: 36px; height: 36px; }
+.weight-list > div { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 0; border-top: 1px solid var(--border); }
+.weight-list > div > span:last-child { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.weight-list .icon-btn { width: 44px; height: 44px; min-width: 44px; border: none; background: transparent; color: var(--text-muted); }
+.weight-list .icon-btn svg { width: 16px; height: 16px; }
 
 /* settings */
 .settings-card {
@@ -3228,7 +3230,7 @@ input[type="checkbox"] { min-height: 0; width: auto; }
     }
     var cur = state.weights[ui.date];
     html += '<form class="weight-form" data-action="save-weight"><div><label for="w-lb">Weight on ' + esc(formatLong(ui.date).replace(/, \d{4}$/, "")) + ' (lb)</label>' +
-      '<input id="w-lb" name="lb" type="number" step="0.1" min="0" inputmode="decimal" data-testid="weight-input" value="' + (cur ? esc(cur.lb) : "") + '"></div>' +
+      '<input id="w-lb" name="lb" type="number" step="any" min="0" inputmode="decimal" data-testid="weight-input" value="' + (cur ? esc(cur.lb) : "") + '"></div>' +
       '<button type="submit" class="btn btn-primary" style="flex:0 0 auto" data-testid="weight-save">Save</button></form>';
     var recent = all.slice(-5).reverse();
     if (recent.length) {
@@ -3243,10 +3245,10 @@ input[type="checkbox"] { min-height: 0; width: auto; }
     var g = normGoals(TARGETS);
     var html = '<div class="section-title" style="margin-top:8px"><h2>Settings</h2><span>Synced to your account</span></div>';
     html += '<form class="settings-card" data-action="save-settings" data-testid="settings-form"><h3>Daily goals</h3><p>The rings and trends use these.</p><div class="form-grid">' +
-      '<div class="full"><label for="g-kcal">Calories (limit)</label><input id="g-kcal" name="kcal" type="number" step="10" min="1" inputmode="numeric" required value="' + esc(g.kcal) + '" data-testid="goal-kcal"></div>' +
-      '<div class="full"><label for="g-protein">Protein goal (g)</label><input id="g-protein" name="protein" type="number" step="1" min="1" inputmode="decimal" required value="' + esc(g.protein) + '" data-testid="goal-protein"></div>' +
-      '<div><label for="g-fmin">Fiber min (g)</label><input id="g-fmin" name="fiberMin" type="number" step="1" min="1" inputmode="decimal" required value="' + esc(g.fiberMin) + '" data-testid="goal-fiber-min"></div>' +
-      '<div><label for="g-fmax">Fiber max (g)</label><input id="g-fmax" name="fiberMax" type="number" step="1" min="1" inputmode="decimal" required value="' + esc(g.fiberMax) + '" data-testid="goal-fiber-max"></div>' +
+      '<div class="full"><label for="g-kcal">Calories (limit)</label><input id="g-kcal" name="kcal" type="number" step="any" min="1" inputmode="numeric" required value="' + esc(g.kcal) + '" data-testid="goal-kcal"></div>' +
+      '<div class="full"><label for="g-protein">Protein goal (g)</label><input id="g-protein" name="protein" type="number" step="any" min="1" inputmode="decimal" required value="' + esc(g.protein) + '" data-testid="goal-protein"></div>' +
+      '<div><label for="g-fmin">Fiber min (g)</label><input id="g-fmin" name="fiberMin" type="number" step="any" min="1" inputmode="decimal" required value="' + esc(g.fiberMin) + '" data-testid="goal-fiber-min"></div>' +
+      '<div><label for="g-fmax">Fiber max (g)</label><input id="g-fmax" name="fiberMax" type="number" step="any" min="1" inputmode="decimal" required value="' + esc(g.fiberMax) + '" data-testid="goal-fiber-max"></div>' +
       '</div><div class="sheet-actions"><button type="submit" class="btn btn-primary" data-testid="settings-save">Save goals</button>' +
       '<button type="button" class="btn btn-secondary" data-action="reset-goals" data-testid="settings-reset">Use defaults</button></div>' +
       '<p class="field-hint" style="margin-top:10px">Defaults: ' + DEFAULT_TARGETS.kcal + " kcal, " + DEFAULT_TARGETS.protein + " g protein, " + DEFAULT_TARGETS.fiberMin + "–" + DEFAULT_TARGETS.fiberMax + " g fiber.</p></form>";
@@ -3387,8 +3389,8 @@ input[type="checkbox"] { min-height: 0; width: auto; }
       return sheetOpen("Quick add", "quick-add-sheet") +
         '<form data-action="save-quick" data-testid="quick-add-form"><p class="field-hint" style="margin:0 0 12px">Logs straight to ' + esc(formatLong(ui.date)) + '. Nothing is saved to your library. Blank carbs, fat, or fiber count as unknown.</p><div class="form-grid">' +
         '<div class="full"><label for="f-name">Name (optional)</label><input id="f-name" name="name" placeholder="Quick add" data-testid="quick-name"></div>' +
-        '<div><label for="q-kcal">Calories</label><input id="q-kcal" name="kcal" type="number" step="1" min="0" inputmode="decimal" required data-testid="quick-kcal"></div>' +
-        '<div><label for="q-protein">Protein (g)</label><input id="q-protein" name="protein" type="number" step="0.1" min="0" inputmode="decimal" required data-testid="quick-protein"></div>' +
+        '<div><label for="q-kcal">Calories</label><input id="q-kcal" name="kcal" type="number" step="any" min="0" inputmode="decimal" required data-testid="quick-kcal"></div>' +
+        '<div><label for="q-protein">Protein (g)</label><input id="q-protein" name="protein" type="number" step="any" min="0" inputmode="decimal" required data-testid="quick-protein"></div>' +
         field("carbs", "Carbs (g)", "", "number", "optional") + field("fat", "Fat (g)", "", "number", "optional") +
         '<div class="full">' + field("fiber", "Fiber (g)", "", "number", "optional").replace(/^<div>|<\/div>$/g, "") + "</div>" +
         '</div><div class="sheet-actions"><button type="submit" class="btn btn-primary" data-testid="quick-save">Log it</button></div></form></div></div></div>';
@@ -3398,7 +3400,7 @@ input[type="checkbox"] { min-height: 0; width: auto; }
   }
   function field(name, label, value, type, placeholder) {
     var v = value == null || value === "" ? "" : value;
-    return '<div><label for="f-' + name + '">' + esc(label) + '</label><input id="f-' + name + '" name="' + name + '" type="' + (type || "text") + '" step="0.1" inputmode="decimal" value="' + esc(v) + '"' + (placeholder ? ' placeholder="' + esc(placeholder) + '"' : "") + ' data-testid="field-' + name + '"></div>';
+    return '<div><label for="f-' + name + '">' + esc(label) + '</label><input id="f-' + name + '" name="' + name + '" type="' + (type || "text") + '" step="any" inputmode="decimal" value="' + esc(v) + '"' + (placeholder ? ' placeholder="' + esc(placeholder) + '"' : "") + ' data-testid="field-' + name + '"></div>';
   }
   function focusFirst(sel) {
     var el = document.querySelector(sel);
@@ -3416,18 +3418,18 @@ input[type="checkbox"] { min-height: 0; width: auto; }
     var h = sheetOpen(m.id ? "Edit batch" : "New batch", "batch-sheet") + '<form data-action="save-batch" data-testid="batch-form"><div class="form-grid">';
     h += '<div class="full"><label for="b-name">Batch name</label><input id="b-name" data-bf="name" required value="' + esc(d.name) + '" placeholder="Soy Vay chicken breast" data-testid="batch-name"></div>';
     h += '<div class="full"><label>Weight unit</label><div class="seg"><button type="button" class="' + (u === "oz" ? "on" : "") + '" data-action="batch-unit" data-id="oz">oz</button><button type="button" class="' + (u === "g" ? "on" : "") + '" data-action="batch-unit" data-id="g">grams</button></div></div>';
-    h += '<div><label for="b-raw">Raw weight (' + u + ')</label><input id="b-raw" type="number" step="0.1" min="0" inputmode="decimal" data-bf="rawWeight" value="' + esc(d.rawWeight) + '" data-testid="batch-raw"></div>';
-    h += '<div><label for="b-cooked">Cooked weight (' + u + ')</label><input id="b-cooked" type="number" step="0.1" min="0" inputmode="decimal" required data-bf="cookedWeight" value="' + esc(d.cookedWeight) + '" data-testid="batch-cooked"></div>';
+    h += '<div><label for="b-raw">Raw weight (' + u + ')</label><input id="b-raw" type="number" step="any" min="0" inputmode="decimal" data-bf="rawWeight" value="' + esc(d.rawWeight) + '" data-testid="batch-raw"></div>';
+    h += '<div><label for="b-cooked">Cooked weight (' + u + ')</label><input id="b-cooked" type="number" step="any" min="0" inputmode="decimal" required data-bf="cookedWeight" value="' + esc(d.cookedWeight) + '" data-testid="batch-cooked"></div>';
     h += '<div class="full"><label>Portions by</label><div class="seg"><button type="button" class="' + (d.portionMode !== "count" ? "on" : "") + '" data-action="batch-mode" data-id="weight" data-testid="mode-weight">Cooked weight each</button><button type="button" class="' + (d.portionMode === "count" ? "on" : "") + '" data-action="batch-mode" data-id="count" data-testid="mode-count">Number of portions</button></div></div>';
     if (d.portionMode === "count") h += '<div class="full"><label for="b-count">Number of portions</label><input id="b-count" type="number" step="1" min="1" inputmode="numeric" data-bf="portionCount" value="' + esc(d.portionCount) + '" data-testid="batch-count"></div>';
-    else h += '<div class="full"><label for="b-size">Portion size (' + u + ' cooked)</label><input id="b-size" type="number" step="0.1" min="0" inputmode="decimal" data-bf="portionSize" value="' + esc(d.portionSize) + '" data-testid="batch-size"></div>';
+    else h += '<div class="full"><label for="b-size">Portion size (' + u + ' cooked)</label><input id="b-size" type="number" step="any" min="0" inputmode="decimal" data-bf="portionSize" value="' + esc(d.portionSize) + '" data-testid="batch-size"></div>';
     h += '</div><h3 class="section-head" style="margin:16px 0 8px">Ingredients (totals for the whole batch)</h3>';
     h += '<div class="lib-pick"><div class="grow"><label for="b-lib">From library</label><select id="b-lib" data-testid="batch-lib"><option value="">Pick a food…</option>' +
       foods.map(function (f) { return '<option value="' + esc(f.id) + '">' + esc(f.name) + " (" + esc(f.servingLabel || "1 serving") + ")</option>"; }).join("") + "</select></div>" +
-      '<div class="qty-in"><label for="b-libq">Servings</label><input id="b-libq" type="number" step="0.1" min="0" inputmode="decimal" value="1" data-testid="batch-lib-qty"></div>' +
+      '<div class="qty-in"><label for="b-libq">Servings</label><input id="b-libq" type="number" step="any" min="0" inputmode="decimal" value="1" data-testid="batch-lib-qty"></div>' +
       '<button type="button" class="btn btn-secondary" style="min-height:44px" data-action="batch-add-lib" data-testid="batch-add-lib">Add</button></div>';
     (d.ingredients || []).forEach(function (ing, i) {
-      var mi = function (k, lab) { return '<div class="m"><label>' + lab + '</label><input type="number" step="0.1" inputmode="decimal" data-bf-ing="' + i + ":" + k + '" value="' + esc(ing[k] == null ? "" : ing[k]) + '"' + (OPT_MACROS.indexOf(k) !== -1 ? ' placeholder="?"' : "") + ' data-testid="ing-' + i + "-" + k + '"></div>'; };
+      var mi = function (k, lab) { return '<div class="m"><label>' + lab + '</label><input type="number" step="any" inputmode="decimal" data-bf-ing="' + i + ":" + k + '" value="' + esc(ing[k] == null ? "" : ing[k]) + '"' + (OPT_MACROS.indexOf(k) !== -1 ? ' placeholder="?"' : "") + ' data-testid="ing-' + i + "-" + k + '"></div>'; };
       h += '<div class="ing-row" data-testid="ing-row-' + i + '"><div class="ing-name"><label>Ingredient</label><input data-bf-ing="' + i + ':name" value="' + esc(ing.name || "") + '" placeholder="e.g. 66 oz raw chicken breast" data-testid="ing-' + i + '-name"></div>' +
         '<div class="ing-del"><button type="button" class="icon-btn" data-action="batch-del-ing" data-id="' + i + '" aria-label="Remove ingredient">' + icon("close") + "</button></div>" +
         mi("kcal", "Cal") + mi("protein", "Protein") + mi("carbs", "Carbs") + mi("fat", "Fat") + mi("fiber", "Fiber") + "</div>";
@@ -3517,6 +3519,7 @@ input[type="checkbox"] { min-height: 0; width: auto; }
     var ae = document.activeElement;
     return !!(ae && ae.getAttribute && ae.getAttribute("data-action") === "search" && document.getElementById("app").contains(ae));
   }
+  function blurSearch() { if (typingInSearch()) document.activeElement.blur(); }
   function render() {
     if (typingInSearch()) {
       deferredRender = true;
@@ -3831,7 +3834,7 @@ input[type="checkbox"] { min-height: 0; width: auto; }
     if (action === "add-time") {
       var tl = document.querySelector('[data-testid="time-list"]');
       if (tl) {
-        tl.insertAdjacentHTML("beforeend", timeRowHtml(toLocalInput(Date.now())));
+        tl.insertAdjacentHTML("beforeend", timeRowHtml(ui.date + toLocalInput(Date.now()).slice(10)));
         var ni = tl.querySelectorAll("input"); if (ni.length) ni[ni.length - 1].focus();
       }
       return;
@@ -4669,8 +4672,8 @@ input[type="checkbox"] { min-height: 0; width: auto; }
   }
   function amountRowHtml(servingGrams) {
     var sg = Number(servingGrams) > 0 ? Number(servingGrams) : null;
-    return '<div class="amount-row" data-testid="scan-amount"><div><label for="sa-serv">Servings</label><input id="sa-serv" name="logServings" type="number" step="0.5" min="0" inputmode="decimal" value="1" data-sa-amt="servings" data-testid="scan-servings"></div>' +
-      (sg ? '<span class="or">or</span><div><label for="sa-grams">Grams</label><input id="sa-grams" name="logGrams" type="number" step="1" min="0" inputmode="decimal" placeholder="' + fmtNum(sg) + ' = 1 serving" data-sa-amt="grams" data-testid="scan-log-grams"></div>' : "") + "</div>" +
+    return '<div class="amount-row" data-testid="scan-amount"><div><label for="sa-serv">Servings</label><input id="sa-serv" name="logServings" type="number" step="any" min="0" inputmode="decimal" value="1" data-sa-amt="servings" data-testid="scan-servings"></div>' +
+      (sg ? '<span class="or">or</span><div><label for="sa-grams">Grams</label><input id="sa-grams" name="logGrams" type="number" step="any" min="0" inputmode="decimal" placeholder="' + fmtNum(sg) + ' = 1 serving" data-sa-amt="grams" data-testid="scan-log-grams"></div>' : "") + "</div>" +
       (sg ? '<p class="field-hint" style="margin-top:-4px">1 serving = ' + fmtNum(sg) + " g. Enter grams to log an exact amount instead.</p>" : "");
   }
   function readAmount(scope) {
@@ -4700,13 +4703,13 @@ input[type="checkbox"] { min-height: 0; width: auto; }
     h += '<div class="full"><label>Serving</label><input name="servingLabel" value="' + esc(d.servingLabel) + '" data-testid="scan-serving"></div>';
     if (d.per100 && d.perServ) {
       h += '<div><label>Numbers are</label><select name="basis" data-testid="scan-basis"><option value="serving"' + (d.basis === "serving" ? " selected" : "") + ">Per serving</option><option value=\"100g\"" + (d.basis === "100g" ? " selected" : "") + ">Per 100 g</option></select></div>";
-      h += '<div><label>Serving grams</label><input name="grams" type="number" step="0.1" inputmode="decimal" value="' + esc(d.grams == null ? "" : d.grams) + '" data-testid="scan-grams"></div>';
+      h += '<div><label>Serving grams</label><input name="grams" type="number" step="any" inputmode="decimal" value="' + esc(d.grams == null ? "" : d.grams) + '" data-testid="scan-grams"></div>';
     }
     h += '<div class="full"><label>Category</label><select name="category" data-testid="scan-category">' +
       ["recipe", "snack", "drink", "beer"].map(function (c) { return '<option value="' + c + '"' + (d.category === c ? " selected" : "") + ">" + esc(CAT_LABEL[c]) + "</option>"; }).join("") + "</select></div>";
     [["kcal", "Calories"], ["protein", "Protein (g)"], ["carbs", "Carbs (g)"], ["fat", "Fat (g)"], ["fiber", "Fiber (g)"]].forEach(function (k) {
       var hi = d.implausible && (k[0] === "kcal" || k[0] === "protein") ? " is-implausible" : "";
-      h += "<div><label>" + k[1] + '</label><input name="' + k[0] + '" type="number" step="0.1" inputmode="decimal" class="' + hi.trim() + '" value="' + esc(fmtNum(v[k[0]])) + '" data-testid="scan-' + k[0] + '"></div>';
+      h += "<div><label>" + k[1] + '</label><input name="' + k[0] + '" type="number" step="any" inputmode="decimal" class="' + hi.trim() + '" value="' + esc(fmtNum(v[k[0]])) + '" data-testid="scan-' + k[0] + '"></div>';
     });
     h += '<div class="full"><label class="scan-check"><input type="checkbox" name="treat" data-testid="scan-treat"' + (d.treat ? " checked" : "") + "> Treat / not-great food (shows red)</label>";
     if (d.autoReason) h += '<p class="tap-hint" style="margin-top:4px" data-testid="scan-autoflag">Auto-flagged: ' + esc(d.autoReason) + ". Uncheck to override.</p>";
@@ -4996,8 +4999,8 @@ input[type="checkbox"] { min-height: 0; width: auto; }
       render();
       return entry;
     },
-    setDate: function (iso) { ui.date = iso; render(); },
-    setTab: function (tab) { ui.tab = tab; render(); },
+    setDate: function (iso) { blurSearch(); ui.date = iso; render(); },
+    setTab: function (tab) { blurSearch(); ui.tab = tab; render(); },
     getState: function () { return state; },
     getUI: function () { return ui; },
     render: function () { render(); },
