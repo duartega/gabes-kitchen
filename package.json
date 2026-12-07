@@ -1,0 +1,27 @@
+{
+  "name": "gabes-kitchen",
+  "version": "1.0.0",
+  "description": "Gabe's Kitchen food tracker",
+  "main": "index.js",
+  "scripts": {
+    "test": "npx playwright test",
+    "test:ui": "npx playwright test --ui",
+    "serve": "python3 -m http.server 8000"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/duartega/gabes-kitchen.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/duartega/gabes-kitchen/issues"
+  },
+  "homepage": "https://github.com/duartega/gabes-kitchen#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "firebase-tools": "^15.38.1",
+    "playwright": "^1.65.2"
+  }
+}

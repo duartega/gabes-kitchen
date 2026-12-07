@@ -167,6 +167,76 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
 }
 .save-indicator.is-visible { opacity: 1; }
 .save-indicator.is-off { color: var(--warn); opacity: 1; }
+.save-indicator.is-synced { color: var(--ok); opacity: 1; }
+.save-indicator.is-offline { color: var(--warn); opacity: 1; }
+.save-indicator.is-error { color: var(--danger); opacity: 1; }
+
+/* Sign-in screen */
+.sign-in-screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+.sign-in-card {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 32px 24px;
+  width: 100%;
+  max-width: 360px;
+  box-shadow: var(--shadow);
+}
+.sign-in-card .mark {
+  width: 56px; height: 56px; font-size: 28px; margin: 0 auto 16px;
+}
+.sign-in-card h1 {
+  font-family: var(--font-display);
+  font-size: 24px; font-weight: 600;
+  text-align: center; margin-bottom: 8px;
+}
+.sign-in-card .subtitle {
+  font-size: 14px; color: var(--text-muted);
+  text-align: center; margin-bottom: 24px;
+}
+.sign-in-card form { display: flex; flex-direction: column; gap: 16px; }
+.sign-in-card .btn { width: 100%; margin-top: 8px; }
+.sign-in-error {
+  background: var(--danger-soft);
+  border: 1px solid var(--danger);
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 13px;
+  color: var(--danger);
+  text-align: center;
+}
+
+/* Migration confirm sheet */
+.migration-sheet .counts {
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 16px 0;
+}
+.migration-sheet .counts h4 {
+  font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--text-muted); font-weight: 600; margin-bottom: 10px;
+}
+.migration-sheet .count-row {
+  display: flex; justify-content: space-between;
+  font-size: 14px; padding: 4px 0;
+}
+.migration-sheet .count-row span:last-child { font-weight: 600; color: var(--accent); }
+.migration-sheet .warning {
+  font-size: 13px; color: var(--text-muted);
+  margin: 12px 0; line-height: 1.5;
+}
+.migration-sheet .btn-row {
+  display: flex; gap: 10px; margin-top: 20px;
+}
+.migration-sheet .btn-row .btn { flex: 1; }
 .save-banner {
   background: var(--accent-soft);
   border: 1px solid var(--border-strong);
@@ -655,6 +725,84 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
 </head>
 <body>
   <div id="app"></div>
+  <input type="file" id="gk-import-file" accept=".json,application/json" hidden>
+  
+  <!-- Firebase SDK (ES modules from gstatic CDN) -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+    import { 
+      getAuth, 
+      signInWithEmailAndPassword, 
+      signOut as firebaseSignOut,
+      onAuthStateChanged,
+      browserLocalPersistence,
+      setPersistence
+    } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+    import { 
+      getFirestore,
+      doc, 
+      getDoc, 
+      setDoc, 
+      updateDoc,
+      deleteDoc,
+      collection, 
+      getDocs,
+      onSnapshot,
+      writeBatch,
+      enableIndexedDbPersistence,
+      initializeFirestore,
+      persistentLocalCache,
+      persistentMultipleTabManager,
+      CACHE_SIZE_UNLIMITED
+    } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCklYI9LtuSJkmRMqZl_vedHqark4T7Rg8",
+      authDomain: "gabes-kitchen.firebaseapp.com",
+      projectId: "gabes-kitchen",
+      storageBucket: "gabes-kitchen.firebasestorage.app",
+      messagingSenderId: "808645443651",
+      appId: "1:808645443651:web:21997b49355cfbd34bd4f6"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    
+    // Initialize Firestore with persistent local cache for offline support
+    const db = initializeFirestore(app, {
+      localCache: persistentLocalCache({ 
+        tabManager: persistentMultipleTabManager(),
+        cacheSizeBytes: CACHE_SIZE_UNLIMITED
+      })
+    });
+
+    // Set auth persistence to local (stays signed in)
+    setPersistence(auth, browserLocalPersistence).catch(console.error);
+
+    // Expose Firebase functions to global scope for the main app
+    window.GKFirebase = {
+      app,
+      auth,
+      db,
+      signInWithEmailAndPassword: (email, password) => signInWithEmailAndPassword(auth, email, password),
+      signOut: () => firebaseSignOut(auth),
+      onAuthStateChanged: (callback) => onAuthStateChanged(auth, callback),
+      doc,
+      getDoc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      collection,
+      getDocs,
+      onSnapshot,
+      writeBatch,
+      ready: true
+    };
+    
+    // Signal Firebase is ready
+    window.dispatchEvent(new CustomEvent('firebase-ready'));
+  </script>
+  
   <script id="gk-zxing-vendor">
 /*! Vendored barcode decoder (no network at runtime)
  *  Includes @zxing/library 0.21.3 (ZXing-JS), tree-shaken to the EAN-13 / UPC-A / EAN-8 readers and the canvas luminance source,
@@ -675,8 +823,484 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
 
   var STORAGE_KEY = "gabes-kitchen:data";
   var SEED_VERSION = 5;
-  var TARGETS = { kcal: 1700, protein: 150, fiberMin: 25, fiberMax: 30 };
+  var DEFAULT_TARGETS = { kcal: 1700, protein: 150, fiberMin: 25, fiberMax: 30 };
+  var TARGETS = Object.assign({}, DEFAULT_TARGETS);
   var CIRC = 2 * Math.PI * 48; // r=48
+
+  /* ========== Firebase Auth State ========== */
+  var firebaseReady = false;
+  var currentUser = null;
+  var authLoading = true;
+  var authError = null;
+  var migrationPending = null;
+  var firestoreUnsubscribers = [];
+  var syncStatus = { state: "unknown", hasPendingWrites: false, fromCache: false, error: null };
+  var isOnline = typeof navigator !== "undefined" ? navigator.onLine : true;
+
+  // Listen for online/offline events
+  if (typeof window !== "undefined") {
+    window.addEventListener("online", function () { isOnline = true; updateSyncStatus(); });
+    window.addEventListener("offline", function () { isOnline = false; updateSyncStatus(); });
+  }
+
+  function updateSyncStatus() {
+    if (!currentUser) {
+      syncStatus.state = "unknown";
+      return;
+    }
+    if (syncStatus.error) {
+      syncStatus.state = "error";
+    } else if (!isOnline || syncStatus.fromCache) {
+      syncStatus.state = "offline";
+    } else if (syncStatus.hasPendingWrites) {
+      syncStatus.state = "syncing";
+    } else {
+      syncStatus.state = "synced";
+    }
+    var el = document.querySelector('[data-testid="save-indicator"]');
+    if (el) paintSyncIndicator(el);
+  }
+
+  function paintSyncIndicator(el) {
+    if (!currentUser) {
+      el.className = "save-indicator";
+      el.textContent = "";
+      return;
+    }
+    switch (syncStatus.state) {
+      case "synced":
+        el.className = "save-indicator is-synced";
+        el.textContent = "Synced";
+        el.setAttribute("data-state", "synced");
+        break;
+      case "offline":
+        el.className = "save-indicator is-offline";
+        el.textContent = "Offline, will sync";
+        el.setAttribute("data-state", "offline");
+        break;
+      case "syncing":
+        el.className = "save-indicator is-synced";
+        el.textContent = "Syncing…";
+        el.setAttribute("data-state", "syncing");
+        break;
+      case "error":
+        el.className = "save-indicator is-error";
+        el.textContent = "Error";
+        el.setAttribute("data-state", "error");
+        break;
+      default:
+        el.className = "save-indicator";
+        el.textContent = "";
+        el.setAttribute("data-state", "unknown");
+    }
+  }
+
+  /* ========== Firestore Data Operations ========== */
+  function userDoc(path) {
+    if (!window.GKFirebase || !currentUser) return null;
+    var fb = window.GKFirebase;
+    var parts = ["users", currentUser.uid].concat(path.split("/").filter(Boolean));
+    return fb.doc.apply(null, [fb.db].concat(parts));
+  }
+
+  function userCollection(path) {
+    if (!window.GKFirebase || !currentUser) return null;
+    var fb = window.GKFirebase;
+    var parts = ["users", currentUser.uid].concat(path.split("/").filter(Boolean));
+    return fb.collection.apply(null, [fb.db].concat(parts));
+  }
+
+  function firestoreWriteFood(food) {
+    var ref = userDoc("foods/" + food.id);
+    if (!ref) return Promise.resolve();
+    return window.GKFirebase.setDoc(ref, food).catch(function (e) {
+      console.error("Failed to write food:", e);
+      syncStatus.error = e;
+      updateSyncStatus();
+    });
+  }
+
+  function firestoreDeleteFood(foodId) {
+    var ref = userDoc("foods/" + foodId);
+    if (!ref) return Promise.resolve();
+    return window.GKFirebase.deleteDoc(ref).catch(function (e) {
+      console.error("Failed to delete food:", e);
+      syncStatus.error = e;
+      updateSyncStatus();
+    });
+  }
+
+  function firestoreWriteDay(dateISO, entries) {
+    var ref = userDoc("days/" + dateISO);
+    if (!ref) return Promise.resolve();
+    return window.GKFirebase.setDoc(ref, { entries: entries }).catch(function (e) {
+      console.error("Failed to write day:", e);
+      syncStatus.error = e;
+      updateSyncStatus();
+    });
+  }
+
+  function firestoreWritePantry(item) {
+    var ref = userDoc("pantry/" + item.id);
+    if (!ref) return Promise.resolve();
+    return window.GKFirebase.setDoc(ref, item).catch(function (e) {
+      console.error("Failed to write pantry:", e);
+      syncStatus.error = e;
+      updateSyncStatus();
+    });
+  }
+
+  function firestoreDeletePantry(itemId) {
+    var ref = userDoc("pantry/" + itemId);
+    if (!ref) return Promise.resolve();
+    return window.GKFirebase.deleteDoc(ref).catch(function (e) {
+      console.error("Failed to delete pantry:", e);
+      syncStatus.error = e;
+      updateSyncStatus();
+    });
+  }
+
+  function firestoreWriteSettings() {
+    var ref = userDoc("meta/settings");
+    if (!ref) return Promise.resolve();
+    return window.GKFirebase.setDoc(ref, {
+      goals: {
+        kcal: TARGETS.kcal,
+        protein: TARGETS.protein,
+        fiberMin: TARGETS.fiberMin,
+        fiberMax: TARGETS.fiberMax
+      },
+      theme: state.theme
+    }).catch(function (e) {
+      console.error("Failed to write settings:", e);
+      syncStatus.error = e;
+      updateSyncStatus();
+    });
+  }
+
+  function firestoreWriteTombstones() {
+    var ref = userDoc("meta/tombstones");
+    if (!ref) return Promise.resolve();
+    return window.GKFirebase.setDoc(ref, {
+      deletedFoodIds: state.deletedFoodIds || [],
+      deletedBarcodes: state.deletedBarcodes || []
+    }).catch(function (e) {
+      console.error("Failed to write tombstones:", e);
+      syncStatus.error = e;
+      updateSyncStatus();
+    });
+  }
+
+  var OWNER_UID = "JMy5UMSNCYg6I3hYJ7DEn7dbGhL2";
+  var authorizationError = null;
+
+  function isPermissionDenied(error) {
+    if (!error) return false;
+    var code = error.code || "";
+    var msg = (error.message || "").toLowerCase();
+    return code === "permission-denied" || 
+           code === "PERMISSION_DENIED" ||
+           msg.indexOf("permission") !== -1 ||
+           msg.indexOf("missing or insufficient") !== -1;
+  }
+
+  function handleFirestoreError(error, context) {
+    console.error("Firestore " + context + " error:", error);
+    if (isPermissionDenied(error)) {
+      authorizationError = "This account isn't authorized to use Gabe's Kitchen.";
+      // Clear listeners and state
+      firestoreUnsubscribers.forEach(function (unsub) { try { unsub(); } catch (e) {} });
+      firestoreUnsubscribers = [];
+      render();
+    } else {
+      syncStatus.error = error;
+      updateSyncStatus();
+    }
+  }
+
+  function setupFirestoreListeners() {
+    if (!window.GKFirebase || !currentUser) return;
+    var fb = window.GKFirebase;
+
+    // Clear existing listeners and errors
+    firestoreUnsubscribers.forEach(function (unsub) { try { unsub(); } catch (e) {} });
+    firestoreUnsubscribers = [];
+    authorizationError = null;
+
+    // Listen to foods collection
+    var foodsRef = userCollection("foods");
+    if (foodsRef) {
+      var unsubFoods = fb.onSnapshot(foodsRef, function (snapshot) {
+        syncStatus.hasPendingWrites = snapshot.metadata.hasPendingWrites;
+        syncStatus.fromCache = snapshot.metadata.fromCache;
+        syncStatus.error = null;
+        
+        var newFoods = {};
+        snapshot.forEach(function (doc) {
+          newFoods[doc.id] = doc.data();
+        });
+        
+        // Merge with seed foods (seed foods that aren't deleted and aren't modified)
+        var tombIds = {}, tombBc = {};
+        (state.deletedFoodIds || []).forEach(function (id) { tombIds[id] = true; });
+        (state.deletedBarcodes || []).forEach(function (b) { tombBc[b] = true; });
+        
+        SEED.foods.forEach(function (sf) {
+          if (tombIds[sf.id] || (sf.barcode && tombBc[barcodeKey(sf.barcode)])) return;
+          if (!newFoods[sf.id]) {
+            newFoods[sf.id] = Object.assign({ origin: "seed" }, sf);
+          }
+        });
+        
+        state.foods = newFoods;
+        updateSyncStatus();
+        render();
+      }, function (error) {
+        handleFirestoreError(error, "foods");
+      });
+      firestoreUnsubscribers.push(unsubFoods);
+    }
+
+    // Listen to days collection
+    var daysRef = userCollection("days");
+    if (daysRef) {
+      var unsubDays = fb.onSnapshot(daysRef, function (snapshot) {
+        syncStatus.hasPendingWrites = snapshot.metadata.hasPendingWrites;
+        syncStatus.fromCache = snapshot.metadata.fromCache;
+        syncStatus.error = null;
+        
+        var newDays = {};
+        snapshot.forEach(function (doc) {
+          var data = doc.data();
+          newDays[doc.id] = data.entries || [];
+        });
+        state.days = newDays;
+        updateSyncStatus();
+        render();
+      }, function (error) {
+        handleFirestoreError(error, "days");
+      });
+      firestoreUnsubscribers.push(unsubDays);
+    }
+
+    // Listen to pantry collection
+    var pantryRef = userCollection("pantry");
+    if (pantryRef) {
+      var unsubPantry = fb.onSnapshot(pantryRef, function (snapshot) {
+        syncStatus.hasPendingWrites = snapshot.metadata.hasPendingWrites;
+        syncStatus.fromCache = snapshot.metadata.fromCache;
+        syncStatus.error = null;
+        
+        var newPantry = [];
+        snapshot.forEach(function (doc) {
+          newPantry.push(doc.data());
+        });
+        state.pantry = newPantry;
+        updateSyncStatus();
+        render();
+      }, function (error) {
+        handleFirestoreError(error, "pantry");
+      });
+      firestoreUnsubscribers.push(unsubPantry);
+    }
+
+    // Listen to settings
+    var settingsRef = userDoc("meta/settings");
+    if (settingsRef) {
+      var unsubSettings = fb.onSnapshot(settingsRef, function (doc) {
+        if (doc.exists()) {
+          var data = doc.data();
+          if (data.goals) {
+            TARGETS.kcal = data.goals.kcal || DEFAULT_TARGETS.kcal;
+            TARGETS.protein = data.goals.protein || DEFAULT_TARGETS.protein;
+            TARGETS.fiberMin = data.goals.fiberMin || DEFAULT_TARGETS.fiberMin;
+            TARGETS.fiberMax = data.goals.fiberMax || DEFAULT_TARGETS.fiberMax;
+          }
+          if (data.theme) {
+            state.theme = data.theme;
+            applyTheme();
+          }
+        }
+        updateSyncStatus();
+        render();
+      }, function (error) {
+        handleFirestoreError(error, "settings");
+      });
+      firestoreUnsubscribers.push(unsubSettings);
+    }
+
+    // Listen to tombstones
+    var tombstonesRef = userDoc("meta/tombstones");
+    if (tombstonesRef) {
+      var unsubTombstones = fb.onSnapshot(tombstonesRef, function (doc) {
+        if (doc.exists()) {
+          var data = doc.data();
+          state.deletedFoodIds = data.deletedFoodIds || [];
+          state.deletedBarcodes = data.deletedBarcodes || [];
+        }
+        updateSyncStatus();
+      }, function (error) {
+        handleFirestoreError(error, "tombstones");
+      });
+      firestoreUnsubscribers.push(unsubTombstones);
+    }
+  }
+
+  /* ========== Migration Logic ========== */
+  function checkMigrationNeeded() {
+    if (!window.GKFirebase || !currentUser) return Promise.resolve(false);
+    var fb = window.GKFirebase;
+    var migrationRef = fb.doc(fb.db, "users", currentUser.uid, "meta", "migration");
+    return fb.getDoc(migrationRef).then(function (doc) {
+      return !doc.exists();
+    }).catch(function () {
+      return false;
+    });
+  }
+
+  function buildMigrationData() {
+    // Load local data (localStorage + IndexedDB merge with seed)
+    var localData = readLocalStorage();
+    if (localData) {
+      return mergeWithSeed(localData);
+    }
+    return null;
+  }
+
+  function countMigrationData(data) {
+    if (!data) return null;
+    var foodCount = Object.keys(data.foods || {}).length;
+    var dayCount = Object.keys(data.days || {}).length;
+    var entryCount = 0;
+    Object.keys(data.days || {}).forEach(function (d) {
+      entryCount += (data.days[d] || []).length;
+    });
+    var pantryCount = (data.pantry || []).length;
+    var deletedCount = (data.deletedFoodIds || []).length + (data.deletedBarcodes || []).length;
+    return {
+      foods: foodCount,
+      days: dayCount,
+      entries: entryCount,
+      pantry: pantryCount,
+      deleted: deletedCount
+    };
+  }
+
+  function performMigration(data) {
+    if (!window.GKFirebase || !currentUser) return Promise.reject(new Error("Not signed in"));
+    var fb = window.GKFirebase;
+    var batch = fb.writeBatch(fb.db);
+    var uid = currentUser.uid;
+
+    // Write foods
+    Object.keys(data.foods || {}).forEach(function (id) {
+      var ref = fb.doc(fb.db, "users", uid, "foods", id);
+      batch.set(ref, data.foods[id]);
+    });
+
+    // Write days
+    Object.keys(data.days || {}).forEach(function (dateISO) {
+      var ref = fb.doc(fb.db, "users", uid, "days", dateISO);
+      batch.set(ref, { entries: data.days[dateISO] || [] });
+    });
+
+    // Write pantry
+    (data.pantry || []).forEach(function (item) {
+      if (item && item.id) {
+        var ref = fb.doc(fb.db, "users", uid, "pantry", item.id);
+        batch.set(ref, item);
+      }
+    });
+
+    // Write settings
+    var settingsRef = fb.doc(fb.db, "users", uid, "meta", "settings");
+    batch.set(settingsRef, {
+      goals: {
+        kcal: TARGETS.kcal,
+        protein: TARGETS.protein,
+        fiberMin: TARGETS.fiberMin,
+        fiberMax: TARGETS.fiberMax
+      },
+      theme: data.theme || "dark"
+    });
+
+    // Write tombstones
+    var tombstonesRef = fb.doc(fb.db, "users", uid, "meta", "tombstones");
+    batch.set(tombstonesRef, {
+      deletedFoodIds: data.deletedFoodIds || [],
+      deletedBarcodes: data.deletedBarcodes || []
+    });
+
+    // Write migration marker
+    var migrationRef = fb.doc(fb.db, "users", uid, "meta", "migration");
+    batch.set(migrationRef, {
+      migratedAt: new Date().toISOString(),
+      seedVersion: SEED_VERSION
+    });
+
+    return batch.commit();
+  }
+
+  function handleSignIn(email, password) {
+    if (!window.GKFirebase) {
+      authError = "Firebase not ready. Please wait and try again.";
+      render();
+      return;
+    }
+    authError = null;
+    authLoading = true;
+    render();
+    
+    window.GKFirebase.signInWithEmailAndPassword(email, password)
+      .then(function (cred) {
+        authError = null;
+        currentUser = cred.user;
+        console.log("Signed in as:", currentUser.uid);
+      })
+      .catch(function (error) {
+        authLoading = false;
+        switch (error.code) {
+          case "auth/invalid-email":
+            authError = "Invalid email address.";
+            break;
+          case "auth/user-disabled":
+            authError = "This account has been disabled.";
+            break;
+          case "auth/user-not-found":
+            authError = "No account found with this email.";
+            break;
+          case "auth/wrong-password":
+          case "auth/invalid-credential":
+            authError = "Incorrect password.";
+            break;
+          case "auth/too-many-requests":
+            authError = "Too many failed attempts. Please try again later.";
+            break;
+          default:
+            authError = error.message || "Sign-in failed.";
+        }
+        render();
+      });
+  }
+
+  function handleSignOut() {
+    if (!window.GKFirebase) return;
+    
+    // Clear listeners
+    firestoreUnsubscribers.forEach(function (unsub) { try { unsub(); } catch (e) {} });
+    firestoreUnsubscribers = [];
+    
+    window.GKFirebase.signOut().then(function () {
+      currentUser = null;
+      syncStatus = { state: "unknown", hasPendingWrites: false, fromCache: false, error: null };
+      state = emptyState();
+      ui.menu = false;
+      render();
+    }).catch(function (error) {
+      console.error("Sign out error:", error);
+      toast("Failed to sign out");
+    });
+  }
 
   var CATEGORIES = [
     { id: "all", label: "All" },
@@ -850,25 +1474,8 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
         source: "coors.com / Molson Coors PDF"
       }
     ],
-    days: {
-      "2026-12-05": [
-        { id: "entry-2026-12-05-uncrustable", foodId: "snack-uncrustable", qty: 1, name: "Uncrustable", servingLabel: "1 sandwich", category: "snack", kcal: 320, protein: 8, carbs: 0, fat: 0, fiber: 0, estimated: true },
-        { id: "entry-2026-12-05-plate", foodId: "recipe-blood-orange-chicken-basmati", qty: 1, name: "Blood Orange Pineapple Chicken + Basmati", servingLabel: "8 oz chicken + 5 oz (1 cup) cooked basmati", category: "recipe", kcal: 615, protein: 61, carbs: 46, fat: 19, fiber: 0.5, estimated: true },
-        { id: "entry-2026-12-05-rice", foodId: "recipe-basmati-half-cup", qty: 1, name: "Cooked basmati, 1/2 cup", servingLabel: "1/2 cup cooked (~2.5 oz)", category: "recipe", kcal: 85, protein: 2.5, carbs: 18, fat: 0.25, fiber: 0.3, estimated: false },
-        { id: "entry-2026-12-05-farmers", foodId: "beer-farmers-light-12oz", qty: 5, name: "Farmers Light", servingLabel: "12 oz", category: "beer", kcal: 99, protein: 0.5, carbs: 5, fat: 0, fiber: 0, estimated: false }
-      ],
-      "2026-12-06": [
-        { id: "entry-2026-12-06-plate", foodId: "recipe-blood-orange-chicken-basmati", qty: 1, name: "Blood Orange Pineapple Chicken + Basmati", servingLabel: "8 oz chicken + 5 oz (1 cup) cooked basmati", category: "recipe", kcal: 615, protein: 61, carbs: 46, fat: 19, fiber: 0.5, estimated: true },
-        { id: "entry-2026-12-06-nurri", foodId: "drink-nurri-coffee", qty: 1, name: "Nurri Coffee Protein Shake", servingLabel: "11 fl oz can", category: "drink", kcal: 150, protein: 30, carbs: 4, fat: 2.5, fiber: 0, caffeine: 80, estimated: false },
-        { id: "entry-2026-12-06-burrito", foodId: "snack-el-monterey-bean-cheese", qty: 2, name: "El Monterey Bean & Cheese Burrito", servingLabel: "1 burrito, 5 oz / 142 g", category: "snack", kcal: 280, protein: 9, carbs: 43, fat: 8, fiber: 3, estimated: false },
-        { id: "entry-2026-12-06-coors", foodId: "beer-coors-banquet-12oz", qty: 3, name: "Coors Banquet", servingLabel: "12 oz bottle", category: "beer", kcal: 147, protein: 1, carbs: 11.7, fat: 0, fiber: 0, estimated: false }
-      ]
-    },
-    pantry: [
-      { id: "pantry-basmati", name: "Cooked basmati rice", amount: "~10 oz (~2 cups)", notes: "About two 5 oz portions left after Sunday breakfast. Cooked Dec 5 from 1.5 cups dry (~4.5 cups cooked). Re-weigh to confirm.", location: "Fridge" },
-      { id: "pantry-chicken", name: "Cooked chicken thighs", amount: "~12 oz", notes: "Blood orange pineapple batch, about one to two 8 oz servings left after Sunday breakfast.", location: "Fridge" },
-      { id: "pantry-yogurt", name: "Plain Greek yogurt", amount: "Unopened, 1 container", notes: "About 130 kcal and 23 g protein per cup. Not used on Dec 5 or Dec 6 morning.", location: "Fridge", expires: "2026-12-17" }
-    ]
+    days: {},
+    pantry: []
   };
 
   /* ========== helpers ========== */
@@ -1494,6 +2101,7 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
       entry = snap;
     }
     saveState();
+    firestoreWriteDay(d, state.days[d]);
     return entry;
   }
   /* delta: +1 / -1 for a full serving, +0.5 / -0.5 for a half. Adds record a time; a minus undoes the latest. */
@@ -1513,11 +2121,13 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
       e.times = ts;
     }
     saveState();
+    firestoreWriteDay(date, state.days[date] || []);
     return e;
   }
   function removeEntry(date, entryId) {
     state.days[date] = (state.days[date] || []).filter(function (x) { return x.id !== entryId; });
     saveState();
+    firestoreWriteDay(date, state.days[date] || []);
   }
   var pendingUndo = null;
   function snapshotEntriesForFood(id, food) {
@@ -1574,6 +2184,8 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     var marks = tombstoneFood(food);
     delete state.foods[id];
     saveState();
+    firestoreDeleteFood(id);
+    firestoreWriteTombstones();
     ui.modal = null;
     ui.confirm = null;
     pendingUndo = { food: copy, ids: marks.ids, barcodes: marks.barcodes };
@@ -1586,6 +2198,8 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     clearTombstones(u.ids, u.barcodes);
     state.foods[u.food.id] = u.food;
     saveState();
+    firestoreWriteFood(u.food);
+    firestoreWriteTombstones();
     toast("Restored " + u.food.name);
   }
   function weekDates(endIso) {
@@ -2163,9 +2777,75 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     return '<div><label for="f-' + name + '">' + esc(label) + '</label><input id="f-' + name + '" name="' + name + '" type="' + (type || "text") + '" step="0.1" inputmode="decimal" value="' + esc(v) + '"></div>';
   }
 
+  function renderSignIn() {
+    var errorHtml = "";
+    if (authError) {
+      errorHtml = '<div class="sign-in-error" data-testid="sign-in-error">' + esc(authError) + '</div>';
+    }
+    if (authorizationError) {
+      errorHtml = '<div class="sign-in-error" data-testid="auth-error">' + esc(authorizationError) + 
+        '<br><button type="button" class="btn btn-ghost" data-action="sign-out" style="margin-top:12px;">Sign out</button></div>';
+    }
+    return '<div class="sign-in-screen" data-testid="sign-in-screen">' +
+      '<div class="sign-in-card">' +
+        '<div class="mark">G</div>' +
+        '<h1>Gabe\'s Kitchen</h1>' +
+        '<p class="subtitle">Sign in to sync your food log</p>' +
+        errorHtml +
+        '<form data-action="sign-in">' +
+          '<div><label for="sign-in-email">Email</label>' +
+          '<input type="email" id="sign-in-email" name="email" required autocomplete="email" data-testid="sign-in-email"></div>' +
+          '<div><label for="sign-in-password">Password</label>' +
+          '<input type="password" id="sign-in-password" name="password" required autocomplete="current-password" data-testid="sign-in-password"></div>' +
+          '<button type="submit" class="btn btn-primary" data-testid="sign-in-btn">' + 
+            (authLoading && !authError && !authorizationError ? 'Signing in…' : 'Sign in') + '</button>' +
+        '</form>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderMigrationSheet() {
+    if (!migrationPending) return "";
+    var counts = migrationPending.counts;
+    return '<div class="overlay" data-testid="migration-overlay">' +
+      '<div class="sheet migration-sheet" data-testid="migration-sheet">' +
+        '<div class="sheet-head"><h2>Migrate Local Data</h2></div>' +
+        '<div class="sheet-body">' +
+          '<p>We found existing data in your browser. This will upload it to the cloud so it syncs across devices.</p>' +
+          '<div class="counts">' +
+            '<h4>Data to migrate</h4>' +
+            '<div class="count-row"><span>Foods</span><span>' + counts.foods + '</span></div>' +
+            '<div class="count-row"><span>Days logged</span><span>' + counts.days + '</span></div>' +
+            '<div class="count-row"><span>Log entries</span><span>' + counts.entries + '</span></div>' +
+            '<div class="count-row"><span>Pantry items</span><span>' + counts.pantry + '</span></div>' +
+            '<div class="count-row"><span>Deleted items</span><span>' + counts.deleted + '</span></div>' +
+          '</div>' +
+          '<p class="warning">Your local data will be preserved as a backup in case you need it later.</p>' +
+          '<div class="btn-row">' +
+            '<button type="button" class="btn btn-secondary" data-action="skip-migration" data-testid="skip-migration">Skip</button>' +
+            '<button type="button" class="btn btn-primary" data-action="confirm-migration" data-testid="confirm-migration">Upload to cloud</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
   function render() {
     applyTheme();
     var root = document.getElementById("app");
+
+    // Show sign-in screen if not authenticated
+    if (!currentUser || authorizationError) {
+      root.innerHTML = renderSignIn();
+      return;
+    }
+
+    // Show migration sheet if pending
+    if (migrationPending) {
+      root.innerHTML = renderMigrationSheet();
+      return;
+    }
+
     var body = "";
     if (ui.tab === "pantry") ui.tab = "today";
     if (ui.tab === "today") body = renderToday();
@@ -2175,16 +2855,36 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     var menu = ui.menu ? '<div class="menu">' +
       '<button type="button" data-action="export" data-testid="backup-btn">Back up<span class="menu-hint">Download a JSON copy of your log</span></button>' +
       '<button type="button" data-action="import" data-testid="restore-btn">Restore<span class="menu-hint">Replace this log from a JSON backup</span></button>' +
-      '<button type="button" data-action="reset-seed">Reset to seed data…</button>' +
+      '<button type="button" data-action="sign-out" data-testid="sign-out-btn">Sign out<span class="menu-hint">' + esc(currentUser.email || "") + '</span></button>' +
       "</div>" : "";
-    var saveInd = '<span class="save-indicator' +
-      (storageStatus.persistent && ui.saveFlash === "saved" ? " is-visible" : "") +
-      (!storageStatus.persistent ? " is-off" : "") +
-      '" data-testid="save-indicator" data-state="' +
-      (!storageStatus.persistent ? "off" : (ui.saveFlash === "saved" ? "saved" : "idle")) + '">' +
-      (storageStatus.persistent ? "Saved \u2713" : "Not saving") + "</span>";
-    var banner = storageStatus.persistent ? "" :
-      '<div class="save-banner" data-testid="save-banner">Saving is off here: open this file in Safari or Chrome from your Files or Downloads to keep your log.</div>';
+
+    // Build sync indicator
+    var syncIndClass = "save-indicator";
+    var syncIndText = "";
+    var syncIndState = "unknown";
+    switch (syncStatus.state) {
+      case "synced":
+        syncIndClass = "save-indicator is-synced";
+        syncIndText = "Synced";
+        syncIndState = "synced";
+        break;
+      case "offline":
+        syncIndClass = "save-indicator is-offline";
+        syncIndText = "Offline, will sync";
+        syncIndState = "offline";
+        break;
+      case "syncing":
+        syncIndClass = "save-indicator is-synced";
+        syncIndText = "Syncing…";
+        syncIndState = "syncing";
+        break;
+      case "error":
+        syncIndClass = "save-indicator is-error";
+        syncIndText = "Error";
+        syncIndState = "error";
+        break;
+    }
+    var saveInd = '<span class="' + syncIndClass + '" data-testid="save-indicator" data-state="' + syncIndState + '">' + syncIndText + '</span>';
 
     root.innerHTML =
       '<div class="app">' +
@@ -2195,7 +2895,6 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
           '<button type="button" class="icon-btn" data-action="toggle-menu" aria-label="Menu">' + icon("more") + "</button>" +
           menu +
         "</div></header>" +
-        banner +
         '<nav class="tabbar">' +
           tabBtn("today", "Today", "today") +
           tabBtn("week", "Week", "week") +
@@ -2294,6 +2993,60 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
       return;
     }
 
+    // Sign-out action
+    if (action === "sign-out") {
+      ui.menu = false;
+      handleSignOut();
+      return;
+    }
+
+    // Migration actions
+    if (action === "confirm-migration") {
+      if (migrationPending && migrationPending.data) {
+        performMigration(migrationPending.data).then(function () {
+          migrationPending = null;
+          setupFirestoreListeners();
+          toast("Data migrated to cloud successfully!");
+          render();
+        }).catch(function (err) {
+          console.error("Migration failed:", err);
+          if (isPermissionDenied(err)) {
+            authorizationError = "This account isn't authorized to use Gabe's Kitchen.";
+            migrationPending = null;
+          } else {
+            toast("Migration failed: " + (err.message || "Unknown error"));
+          }
+          render();
+        });
+      }
+      return;
+    }
+    if (action === "skip-migration") {
+      // Mark migration as done without uploading
+      if (window.GKFirebase && currentUser) {
+        var fb = window.GKFirebase;
+        var migrationRef = fb.doc(fb.db, "users", currentUser.uid, "meta", "migration");
+        fb.setDoc(migrationRef, {
+          skippedAt: new Date().toISOString(),
+          skipped: true
+        }).then(function () {
+          migrationPending = null;
+          setupFirestoreListeners();
+          render();
+        }).catch(function (err) {
+          if (isPermissionDenied(err)) {
+            authorizationError = "This account isn't authorized to use Gabe's Kitchen.";
+            migrationPending = null;
+          }
+          render();
+        });
+      } else {
+        migrationPending = null;
+        render();
+      }
+      return;
+    }
+
     if (action === "prev-day") { ui.date = addDays(ui.date, -1); render(); return; }
     if (action === "next-day") { ui.date = addDays(ui.date, 1); render(); return; }
     if (action === "jump-today") { ui.date = todayISO(); render(); return; }
@@ -2301,6 +3054,7 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     if (action === "toggle-theme") {
       state.theme = state.theme === "dark" ? "light" : "dark";
       saveState();
+      firestoreWriteSettings();
       render();
       return;
     }
@@ -2319,6 +3073,7 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
         tf.treat = !tf.treat;
         tf.treatUserSet = true;
         saveState();
+        firestoreWriteFood(tf);
         toast(tf.name + (tf.treat ? " flagged as a treat" : " unflagged"));
         render();
       }
@@ -2369,13 +3124,50 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     if (action === "reset-seed") {
       ui.menu = false;
       ui.confirm = {
-        message: "This will replace your logged days and custom foods with the built-in seed (Dec 5–6 and the starting library). Back up first if you want a copy.",
+        message: "This will clear all your logged days and reset foods to the starter library. Back up first if you want a copy.",
         fn: function () {
           clearAllStorage().then(function () {
             state = emptyState();
             ui.saveFlash = "saved";
             saveState();
-            toast("Reset to seed data");
+            
+            // Also clear Firestore data and re-upload empty state
+            if (currentUser && window.GKFirebase) {
+              var fb = window.GKFirebase;
+              var uid = currentUser.uid;
+              
+              // Delete all documents then write fresh state
+              Promise.all([
+                fb.getDocs(fb.collection(fb.db, "users", uid, "foods")),
+                fb.getDocs(fb.collection(fb.db, "users", uid, "days")),
+                fb.getDocs(fb.collection(fb.db, "users", uid, "pantry"))
+              ]).then(function (snapshots) {
+                var batch = fb.writeBatch(fb.db);
+                snapshots.forEach(function (snapshot) {
+                  snapshot.forEach(function (doc) {
+                    batch.delete(doc.ref);
+                  });
+                });
+                
+                // Write fresh settings and tombstones
+                var settingsRef = fb.doc(fb.db, "users", uid, "meta", "settings");
+                batch.set(settingsRef, {
+                  goals: DEFAULT_TARGETS,
+                  theme: state.theme
+                });
+                var tombstonesRef = fb.doc(fb.db, "users", uid, "meta", "tombstones");
+                batch.set(tombstonesRef, {
+                  deletedFoodIds: [],
+                  deletedBarcodes: []
+                });
+                
+                return batch.commit();
+              }).catch(function (err) {
+                console.error("Failed to reset Firestore:", err);
+              });
+            }
+            
+            toast("Reset to starter library");
             render();
           });
         }
@@ -2400,6 +3192,45 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     });
     ui.saveFlash = "saved";
     saveState();
+    
+    // Sync imported data to Firestore
+    if (currentUser && window.GKFirebase) {
+      var fb = window.GKFirebase;
+      var uid = currentUser.uid;
+      var batch = fb.writeBatch(fb.db);
+      
+      // Write foods
+      Object.keys(state.foods || {}).forEach(function (id) {
+        var ref = fb.doc(fb.db, "users", uid, "foods", id);
+        batch.set(ref, state.foods[id]);
+      });
+      
+      // Write days
+      Object.keys(state.days || {}).forEach(function (dateISO) {
+        var ref = fb.doc(fb.db, "users", uid, "days", dateISO);
+        batch.set(ref, { entries: state.days[dateISO] || [] });
+      });
+      
+      // Write pantry
+      (state.pantry || []).forEach(function (item) {
+        if (item && item.id) {
+          var ref = fb.doc(fb.db, "users", uid, "pantry", item.id);
+          batch.set(ref, item);
+        }
+      });
+      
+      // Write settings
+      firestoreWriteSettings();
+      
+      // Write tombstones
+      firestoreWriteTombstones();
+      
+      batch.commit().catch(function (err) {
+        console.error("Failed to sync imported data:", err);
+        syncStatus.error = err;
+        updateSyncStatus();
+      });
+    }
   }
 
   function onImportFileChange(e) {
@@ -2451,6 +3282,20 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     if (!form) return;
     e.preventDefault();
     var action = form.getAttribute("data-action");
+
+    // Sign-in form
+    if (action === "sign-in") {
+      var email = (form.elements.email.value || "").trim();
+      var password = form.elements.password.value || "";
+      if (!email || !password) {
+        authError = "Please enter both email and password.";
+        render();
+        return;
+      }
+      handleSignIn(email, password);
+      return;
+    }
+
     if (action === "save-food") {
       var mode = form.getAttribute("data-mode");
       var existingId = form.getAttribute("data-id");
@@ -2499,6 +3344,7 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
         markFoodModified(food.id);
         state.foods[food.id] = Object.assign({}, prev, food);
         saveState();
+        firestoreWriteFood(state.foods[food.id]);
         ui.modal = null;
         toast("Updated " + food.name);
         render();
@@ -2506,6 +3352,7 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
       }
       if (saveLib) {
         state.foods[food.id] = food;
+        firestoreWriteFood(food);
       }
       if (addToday) {
         logFood(food, 1, ui.date);
@@ -2539,6 +3386,7 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
       entry.times = cleanTimes(newTimes);
       if (entry.qty <= 0) removeEntry(ui.date, eid);
       saveState();
+      firestoreWriteDay(ui.date, state.days[ui.date] || []);
       ui.modal = null;
       toast("Entry updated");
       render();
@@ -3065,6 +3913,8 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     state.deletedFoodIds = listRemove(state.deletedFoodIds, food.id);
     state.foods[food.id] = food;
     saveState();
+    firestoreWriteFood(food);
+    firestoreWriteTombstones();
     closeScanner();
     ui.modal = null;
     if (logNow) { var en = logFood(food, 1, ui.date); ui.tab = "today"; ui.highlightId = en.id; toast("Saved and logged " + food.name); }
@@ -3074,7 +3924,15 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
 
   /* ========== init ========== */
   function ensureImportInput() {
-    if (document.getElementById("gk-import-file")) return;
+    var existing = document.getElementById("gk-import-file");
+    if (existing) {
+      // Attach event listener if not already attached
+      if (!existing._gkListenerAttached) {
+        existing.addEventListener("change", onImportFileChange);
+        existing._gkListenerAttached = true;
+      }
+      return;
+    }
     var fi = document.createElement("input");
     fi.type = "file";
     fi.accept = "application/json,.json";
@@ -3082,6 +3940,7 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
     fi.className = "hidden";
     fi.setAttribute("data-testid", "import-file");
     fi.addEventListener("change", onImportFileChange);
+    fi._gkListenerAttached = true;
     document.body.appendChild(fi);
   }
 
@@ -3095,10 +3954,85 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
   setInterval(refreshLastAte, 60000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshLastAte(); });
 
+  // Initialize local storage first (for backup and migration source)
   var readyPromise = initStorage().then(function () {
     appReady = true;
     if (storageStatus.persistent) ui.saveFlash = "saved";
     applyTheme();
+    
+    // Set up Firebase auth listener
+    function initFirebaseAuth() {
+      if (!window.GKFirebase || !window.GKFirebase.ready) {
+        // Firebase not ready yet, wait for the event
+        return;
+      }
+      firebaseReady = true;
+      
+      window.GKFirebase.onAuthStateChanged(function (user) {
+        authLoading = false;
+        currentUser = user;
+        authorizationError = null;
+        
+        if (user) {
+          console.log("User signed in:", user.uid);
+          // Check if migration is needed
+          checkMigrationNeeded().then(function (needsMigration) {
+            if (needsMigration) {
+              var localData = buildMigrationData();
+              if (localData) {
+                var counts = countMigrationData(localData);
+                if (counts && (counts.foods > 0 || counts.days > 0 || counts.entries > 0)) {
+                  migrationPending = { data: localData, counts: counts };
+                  render();
+                  return;
+                }
+              }
+              // No meaningful local data, just mark migration done and continue
+              var fb = window.GKFirebase;
+              var migrationRef = fb.doc(fb.db, "users", user.uid, "meta", "migration");
+              fb.setDoc(migrationRef, {
+                migratedAt: new Date().toISOString(),
+                seedVersion: SEED_VERSION,
+                noLocalData: true
+              }).then(function () {
+                setupFirestoreListeners();
+              }).catch(function (err) {
+                if (isPermissionDenied(err)) {
+                  authorizationError = "This account isn't authorized to use Gabe's Kitchen.";
+                }
+                render();
+              });
+            } else {
+              // Migration already done, set up listeners
+              setupFirestoreListeners();
+            }
+            render();
+          }).catch(function (err) {
+            if (isPermissionDenied(err)) {
+              authorizationError = "This account isn't authorized to use Gabe's Kitchen.";
+            }
+            render();
+          });
+        } else {
+          // User signed out
+          firestoreUnsubscribers.forEach(function (unsub) { try { unsub(); } catch (e) {} });
+          firestoreUnsubscribers = [];
+          state = emptyState();
+          migrationPending = null;
+          syncStatus = { state: "unknown", hasPendingWrites: false, fromCache: false, error: null };
+          render();
+        }
+      });
+    }
+
+    // Check if Firebase is already ready
+    if (window.GKFirebase && window.GKFirebase.ready) {
+      initFirebaseAuth();
+    } else {
+      // Wait for Firebase to be ready
+      window.addEventListener("firebase-ready", initFirebaseAuth);
+    }
+
     render();
   }).catch(function (err) {
     console.warn("Gabe's Kitchen: storage init failed.", err);
