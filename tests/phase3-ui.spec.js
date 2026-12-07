@@ -106,7 +106,7 @@ test.describe('Phase 3 UI', () => {
       return { bg: cs.backgroundColor, edge: cs.borderLeftWidth, surface };
     });
     expect(styles.edge).toBe('4px');
-    expect(styles.bg).toBe('rgb(28, 25, 20)');
+    expect(styles.bg).toBe('rgb(30, 41, 59)');
   });
 
   test('header no longer says Charlie\'s food log', async ({ page }) => {
