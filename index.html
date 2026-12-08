@@ -173,6 +173,9 @@ label { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform:
 .save-indicator.is-synced { color: var(--ok); opacity: 1; }
 .save-indicator.is-offline { color: var(--warn); opacity: 1; }
 .save-indicator.is-error { color: var(--danger); opacity: 1; }
+.save-indicator.is-syncing { color: var(--text-muted); opacity: 1; }
+button.save-indicator { background: none; border: 0; padding: 12px 4px; min-height: 44px; font-family: inherit; cursor: default; }
+button.save-indicator.is-error, button.save-indicator.is-offline { pointer-events: auto; cursor: pointer; }
 
 /* Sign-in screen */
 .sign-in-screen {
@@ -956,7 +959,11 @@ input[type="checkbox"] { min-height: 0; width: auto; }
       initializeFirestore,
       persistentLocalCache,
       persistentMultipleTabManager,
-      CACHE_SIZE_UNLIMITED
+      CACHE_SIZE_UNLIMITED,
+      enableNetwork,
+      disableNetwork,
+      onSnapshotsInSync,
+      waitForPendingWrites
     } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
     const firebaseConfig = {
@@ -999,6 +1006,10 @@ input[type="checkbox"] { min-height: 0; width: auto; }
       getDocs,
       onSnapshot,
       writeBatch,
+      enableNetwork: () => enableNetwork(db),
+      disableNetwork: () => disableNetwork(db),
+      onSnapshotsInSync: (cb) => onSnapshotsInSync(db, cb),
+      waitForPendingWrites: () => waitForPendingWrites(db),
       ready: true
     };
     
@@ -1037,77 +1048,142 @@ input[type="checkbox"] { min-height: 0; width: auto; }
   var authError = null;
   var migrationPending = null;
   var firestoreUnsubscribers = [];
-  var syncStatus = { state: "unknown", hasPendingWrites: false, fromCache: false, error: null };
-  var isOnline = typeof navigator !== "undefined" ? navigator.onLine : true;
+  var syncStatus = { state: "unknown", hasPendingWrites: false, fromCache: false, error: null, errorSource: null };
+  /* Sync state comes from real signals: per-listener snapshot metadata (delivered with includeMetadataChanges, so the
+     cache→server and pending→acked flips arrive), write promises (resolve on server ack), and navigator.onLine.
+     A cache-first snapshot means "connecting", not "offline". */
+  var syncMeta = {};
+  var inflightWrites = 0;
+  var serverConfirmed = false;
+  var syncWatch = { timer: null, retries: 0 };
+  var SYNC_RETRY_MS = [10000, 20000, 30000];
 
-  // Listen for online/offline events
+  function resetSyncState() {
+    syncMeta = {};
+    inflightWrites = 0;
+    serverConfirmed = false;
+    clearTimeout(syncWatch.timer);
+    syncWatch = { timer: null, retries: 0 };
+    syncStatus = { state: "unknown", hasPendingWrites: false, fromCache: false, error: null, errorSource: null };
+  }
+  function browserOnline() { return typeof navigator === "undefined" || navigator.onLine !== false; }
+
   if (typeof window !== "undefined") {
-    window.addEventListener("online", function () { isOnline = true; updateSyncStatus(); });
-    window.addEventListener("offline", function () { isOnline = false; updateSyncStatus(); });
+    window.addEventListener("online", function () { syncWatch.retries = 0; kickNetwork(false); updateSyncStatus(); });
+    window.addEventListener("offline", function () { updateSyncStatus(); });
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden || !currentUser) return;
+      if (syncStatus.state !== "synced" && syncStatus.state !== "unknown" && browserOnline()) { syncWatch.retries = 0; kickNetwork(true); }
+      updateSyncStatus();
+    });
+  }
+
+  function noteSnapshot(key, snap) {
+    var md = (snap && snap.metadata) || {};
+    syncMeta[key] = { pending: !!md.hasPendingWrites, fromCache: !!md.fromCache };
+    if (!md.fromCache) serverConfirmed = true;
+    if (syncStatus.errorSource === "listen") { syncStatus.error = null; syncStatus.errorSource = null; }
+  }
+
+  function trackWrite(promise, label) {
+    inflightWrites++;
+    updateSyncStatus();
+    return promise.then(function (r) {
+      inflightWrites = Math.max(0, inflightWrites - 1);
+      serverConfirmed = true;
+      if (syncStatus.errorSource === "write") { syncStatus.error = null; syncStatus.errorSource = null; }
+      updateSyncStatus();
+      return r;
+    }, function (e) {
+      inflightWrites = Math.max(0, inflightWrites - 1);
+      console.error("Failed to write " + label + ":", e);
+      if (isPermissionDenied(e)) { handleFirestoreError(e, label); return; }
+      syncStatus.error = e;
+      syncStatus.errorSource = "write";
+      updateSyncStatus();
+      toast("Couldn't save " + label + " to the cloud: " + (e && (e.code || e.message) || "unknown error") + ". Tap the status to retry.");
+    });
+  }
+
+  function kickNetwork(cycle) {
+    var fb = window.GKFirebase;
+    if (!fb || !fb.enableNetwork || !currentUser) return Promise.resolve();
+    var p = cycle && fb.disableNetwork ? fb.disableNetwork().then(function () { return fb.enableNetwork(); }) : fb.enableNetwork();
+    return p.catch(function (e) { console.warn("Network retry failed:", e); });
+  }
+
+  function armSyncWatchdog() {
+    if (syncWatch.timer) return;
+    var wait = SYNC_RETRY_MS[Math.min(syncWatch.retries, SYNC_RETRY_MS.length - 1)];
+    syncWatch.timer = setTimeout(function () {
+      syncWatch.timer = null;
+      var st = syncStatus.state;
+      if ((st !== "syncing" && st !== "connecting" && st !== "stalled") || !browserOnline()) return;
+      syncWatch.retries++;
+      kickNetwork(true).then(updateSyncStatus);
+      updateSyncStatus();
+    }, wait);
+  }
+
+  function computeSyncState() {
+    if (!currentUser) return "unknown";
+    var keys = Object.keys(syncMeta);
+    var pending = inflightWrites > 0 || keys.some(function (k) { return syncMeta[k].pending; });
+    syncStatus.hasPendingWrites = pending;
+    syncStatus.fromCache = keys.length > 0 && keys.every(function (k) { return syncMeta[k].fromCache; });
+    if (syncStatus.error) return "error";
+    if (!keys.length && !inflightWrites && !firestoreUnsubscribers.length) return "unknown";
+    if (!browserOnline()) return "offline";
+    if (pending || !serverConfirmed) return syncWatch.retries >= 2 ? "stalled" : (pending ? "syncing" : "connecting");
+    return "synced";
   }
 
   function updateSyncStatus() {
-    if (!currentUser) {
-      syncStatus.state = "unknown";
-      return;
-    }
-    if (syncStatus.error) {
-      syncStatus.state = "error";
-    } else if (!isOnline || syncStatus.fromCache) {
-      syncStatus.state = "offline";
-    } else if (syncStatus.hasPendingWrites) {
-      syncStatus.state = "syncing";
-    } else {
-      syncStatus.state = "synced";
-    }
+    syncStatus.state = computeSyncState();
+    var st = syncStatus.state;
+    if (st === "syncing" || st === "connecting" || st === "stalled") armSyncWatchdog();
+    else { clearTimeout(syncWatch.timer); syncWatch.timer = null; if (st === "synced") syncWatch.retries = 0; }
     var el = document.querySelector('[data-testid="save-indicator"]');
     if (el) paintSyncIndicator(el);
   }
 
+  var SYNC_LABELS = {
+    synced: ["is-synced", "Synced"],
+    offline: ["is-offline", "Offline, will sync"],
+    syncing: ["is-syncing", "Syncing…"],
+    connecting: ["is-syncing", "Connecting…"],
+    stalled: ["is-offline", "Sync delayed, retrying"],
+    error: ["is-error", "Sync error · retry"]
+  };
+  function syncIndicatorParts() {
+    var st = currentUser ? syncStatus.state : "unknown";
+    var lab = SYNC_LABELS[st] || ["", ""];
+    var title = st === "error" && syncStatus.error ? String(syncStatus.error.message || syncStatus.error.code || syncStatus.error) : "";
+    return { cls: "save-indicator" + (lab[0] ? " " + lab[0] : ""), text: lab[1], state: st, title: title };
+  }
+  function syncIndicatorHtml() {
+    var p = syncIndicatorParts();
+    return '<button type="button" class="' + p.cls + '" data-testid="save-indicator" data-action="sync-retry" data-state="' + p.state + '"' + (p.title ? ' title="' + esc(p.title) + '"' : "") + ">" + esc(p.text) + "</button>";
+  }
   function paintSyncIndicator(el) {
-    if (!currentUser) {
-      el.className = "save-indicator";
-      el.textContent = "";
-      return;
-    }
-    switch (syncStatus.state) {
-      case "synced":
-        el.className = "save-indicator is-synced";
-        el.textContent = "Synced";
-        el.setAttribute("data-state", "synced");
-        break;
-      case "offline":
-        el.className = "save-indicator is-offline";
-        el.textContent = "Offline, will sync";
-        el.setAttribute("data-state", "offline");
-        break;
-      case "syncing":
-        el.className = "save-indicator is-synced";
-        el.textContent = "Syncing…";
-        el.setAttribute("data-state", "syncing");
-        break;
-      case "error":
-        el.className = "save-indicator is-error";
-        el.textContent = "Error";
-        el.setAttribute("data-state", "error");
-        break;
-      default:
-        el.className = "save-indicator";
-        el.textContent = "";
-        el.setAttribute("data-state", "unknown");
-    }
+    var p = syncIndicatorParts();
+    el.className = p.cls;
+    el.textContent = p.text;
+    el.setAttribute("data-state", p.state);
+    if (p.title) el.setAttribute("title", p.title); else el.removeAttribute("title");
   }
 
   /* ========== Firestore Data Operations ========== */
+  var cloudDisabled = false;
   function userDoc(path) {
-    if (!window.GKFirebase || !currentUser) return null;
+    if (!window.GKFirebase || !currentUser || cloudDisabled) return null;
     var fb = window.GKFirebase;
     var parts = ["users", currentUser.uid].concat(path.split("/").filter(Boolean));
     return fb.doc.apply(null, [fb.db].concat(parts));
   }
 
   function userCollection(path) {
-    if (!window.GKFirebase || !currentUser) return null;
+    if (!window.GKFirebase || !currentUser || cloudDisabled) return null;
     var fb = window.GKFirebase;
     var parts = ["users", currentUser.uid].concat(path.split("/").filter(Boolean));
     return fb.collection.apply(null, [fb.db].concat(parts));
@@ -1116,90 +1192,54 @@ input[type="checkbox"] { min-height: 0; width: auto; }
   function firestoreWriteFood(food) {
     var ref = userDoc("foods/" + food.id);
     if (!ref) return Promise.resolve();
-    return window.GKFirebase.setDoc(ref, food).catch(function (e) {
-      console.error("Failed to write food:", e);
-      syncStatus.error = e;
-      updateSyncStatus();
-    });
+    return trackWrite(window.GKFirebase.setDoc(ref, food), "food");
   }
 
   function firestoreDeleteFood(foodId) {
     var ref = userDoc("foods/" + foodId);
     if (!ref) return Promise.resolve();
-    return window.GKFirebase.deleteDoc(ref).catch(function (e) {
-      console.error("Failed to delete food:", e);
-      syncStatus.error = e;
-      updateSyncStatus();
-    });
+    return trackWrite(window.GKFirebase.deleteDoc(ref), "food deletion");
   }
 
   function firestoreWriteDay(dateISO, entries) {
     try { persistBatchCounts(); } catch (e) { console.error("Batch count update failed:", e); }
     var ref = userDoc("days/" + dateISO);
     if (!ref) return Promise.resolve();
-    return window.GKFirebase.setDoc(ref, { entries: entries }).catch(function (e) {
-      console.error("Failed to write day:", e);
-      syncStatus.error = e;
-      updateSyncStatus();
-    });
+    return trackWrite(window.GKFirebase.setDoc(ref, { entries: entries }), "day");
   }
 
   function firestoreWritePantry(item) {
     var ref = userDoc("pantry/" + item.id);
     if (!ref) return Promise.resolve();
-    return window.GKFirebase.setDoc(ref, item).catch(function (e) {
-      console.error("Failed to write pantry:", e);
-      syncStatus.error = e;
-      updateSyncStatus();
-    });
+    return trackWrite(window.GKFirebase.setDoc(ref, item), "pantry item");
   }
 
   function firestoreDeletePantry(itemId) {
     var ref = userDoc("pantry/" + itemId);
     if (!ref) return Promise.resolve();
-    return window.GKFirebase.deleteDoc(ref).catch(function (e) {
-      console.error("Failed to delete pantry:", e);
-      syncStatus.error = e;
-      updateSyncStatus();
-    });
+    return trackWrite(window.GKFirebase.deleteDoc(ref), "pantry deletion");
   }
 
   function firestoreWriteWeight(date) {
     var ref = userDoc("weights/" + date);
     if (!ref) return Promise.resolve();
     var w = state.weights && state.weights[date];
-    var op = w ? window.GKFirebase.setDoc(ref, w) : window.GKFirebase.deleteDoc(ref);
-    return op.catch(function (e) {
-      console.error("Failed to write weight:", e);
-      syncStatus.error = e;
-      updateSyncStatus();
-    });
+    return trackWrite(w ? window.GKFirebase.setDoc(ref, w) : window.GKFirebase.deleteDoc(ref), "weight");
   }
 
   function firestoreWriteSettings() {
     var ref = userDoc("meta/settings");
     if (!ref) return Promise.resolve();
-    return window.GKFirebase.setDoc(ref, {
-      goals: normGoals(TARGETS),
-      theme: state.theme
-    }).catch(function (e) {
-      console.error("Failed to write settings:", e);
-      syncStatus.error = e;
-      updateSyncStatus();
-    });
+    return trackWrite(window.GKFirebase.setDoc(ref, { goals: normGoals(TARGETS), theme: state.theme }), "settings");
   }
 
   function firestoreWriteTombstones() {
     var ref = userDoc("meta/tombstones");
     if (!ref) return Promise.resolve();
-    return window.GKFirebase.setDoc(ref, {
+    return trackWrite(window.GKFirebase.setDoc(ref, {
       deletedFoodIds: state.deletedFoodIds || [],
       deletedBarcodes: state.deletedBarcodes || []
-    }).catch(function (e) {
-      console.error("Failed to write tombstones:", e);
-      syncStatus.error = e;
-      updateSyncStatus();
-    });
+    }), "tombstones");
   }
 
   var OWNER_UID = "JMy5UMSNCYg6I3hYJ7DEn7dbGhL2";
@@ -1225,145 +1265,114 @@ input[type="checkbox"] { min-height: 0; width: auto; }
       render();
     } else {
       syncStatus.error = error;
+      syncStatus.errorSource = "listen";
       updateSyncStatus();
     }
+  }
+
+  /* Custom-form foods used to be saved as estimates no matter what. Clear that once for foods the user never marked
+     (no barcode, no outside source, never set via the estimate checkbox). */
+  function fixCustomEstimates() {
+    Object.keys(state.foods).forEach(function (id) {
+      var f = state.foods[id];
+      if (!f || f.origin !== "user" || !f.estimated || f.estimateUserSet || f.barcode || f.source) return;
+      f.estimated = false;
+      f.estimateUserSet = true;
+      setTimeout(function () { firestoreWriteFood(f); }, 0);
+    });
+  }
+
+  /* Metadata-only snapshots (cache→server, pending→acked) only update the sync status; data snapshots apply + re-render. */
+  function listen(key, ref, isDoc, apply) {
+    var fb = window.GKFirebase, seen = false, lastDoc = null;
+    var unsub = fb.onSnapshot(ref, { includeMetadataChanges: true }, function (snap) {
+      noteSnapshot(key, snap);
+      if (seen) {
+        if (isDoc) {
+          var sig = snap.exists() ? JSON.stringify(snap.data()) : "";
+          if (sig === lastDoc) { updateSyncStatus(); return; }
+          lastDoc = sig;
+        } else if (!snap.docChanges().length) { updateSyncStatus(); return; }
+      } else if (isDoc) {
+        lastDoc = snap.exists() ? JSON.stringify(snap.data()) : "";
+      }
+      seen = true;
+      apply(snap);
+      updateSyncStatus();
+      backgroundRender();
+    }, function (error) {
+      delete syncMeta[key];
+      handleFirestoreError(error, key);
+    });
+    firestoreUnsubscribers.push(unsub);
   }
 
   function setupFirestoreListeners() {
     if (!window.GKFirebase || !currentUser) return;
     var fb = window.GKFirebase;
 
-    // Clear existing listeners and errors
     firestoreUnsubscribers.forEach(function (unsub) { try { unsub(); } catch (e) {} });
     firestoreUnsubscribers = [];
+    syncMeta = {};
     authorizationError = null;
 
-    // Listen to foods collection
     var foodsRef = userCollection("foods");
-    if (foodsRef) {
-      var unsubFoods = fb.onSnapshot(foodsRef, function (snapshot) {
-        syncStatus.hasPendingWrites = snapshot.metadata.hasPendingWrites;
-        syncStatus.fromCache = snapshot.metadata.fromCache;
-        syncStatus.error = null;
-        
-        var newFoods = {};
-        snapshot.forEach(function (doc) {
-          newFoods[doc.id] = doc.data();
-        });
-        
-        // Merge with seed foods (seed foods that aren't deleted and aren't modified)
-        var tombIds = {}, tombBc = {};
-        (state.deletedFoodIds || []).forEach(function (id) { tombIds[id] = true; });
-        (state.deletedBarcodes || []).forEach(function (b) { tombBc[b] = true; });
-        
-        SEED.foods.forEach(function (sf) {
-          if (tombIds[sf.id] || (sf.barcode && tombBc[barcodeKey(sf.barcode)])) return;
-          if (!newFoods[sf.id]) {
-            newFoods[sf.id] = Object.assign({ origin: "seed" }, sf);
-          }
-        });
-        
-        state.foods = newFoods;
-        updateSyncStatus();
-        render();
-      }, function (error) {
-        handleFirestoreError(error, "foods");
+    if (foodsRef) listen("foods", foodsRef, false, function (snapshot) {
+      var newFoods = {};
+      snapshot.forEach(function (doc) { newFoods[doc.id] = doc.data(); });
+      // Seed foods that aren't deleted and aren't already stored
+      var tombIds = {}, tombBc = {};
+      (state.deletedFoodIds || []).forEach(function (id) { tombIds[id] = true; });
+      (state.deletedBarcodes || []).forEach(function (b) { tombBc[b] = true; });
+      SEED.foods.forEach(function (sf) {
+        if (tombIds[sf.id] || (sf.barcode && tombBc[barcodeKey(sf.barcode)])) return;
+        if (!newFoods[sf.id]) newFoods[sf.id] = Object.assign({ origin: "seed" }, sf);
       });
-      firestoreUnsubscribers.push(unsubFoods);
-    }
+      state.foods = newFoods;
+      fixCustomEstimates();
+    });
 
-    // Listen to days collection
     var daysRef = userCollection("days");
-    if (daysRef) {
-      var unsubDays = fb.onSnapshot(daysRef, function (snapshot) {
-        syncStatus.hasPendingWrites = snapshot.metadata.hasPendingWrites;
-        syncStatus.fromCache = snapshot.metadata.fromCache;
-        syncStatus.error = null;
-        
-        var newDays = {};
-        snapshot.forEach(function (doc) {
-          var data = doc.data();
-          newDays[doc.id] = data.entries || [];
-        });
-        state.days = newDays;
-        updateSyncStatus();
-        render();
-      }, function (error) {
-        handleFirestoreError(error, "days");
-      });
-      firestoreUnsubscribers.push(unsubDays);
-    }
+    if (daysRef) listen("days", daysRef, false, function (snapshot) {
+      var newDays = {};
+      snapshot.forEach(function (doc) { newDays[doc.id] = doc.data().entries || []; });
+      state.days = newDays;
+    });
 
-    // Listen to pantry collection
     var pantryRef = userCollection("pantry");
-    if (pantryRef) {
-      var unsubPantry = fb.onSnapshot(pantryRef, function (snapshot) {
-        syncStatus.hasPendingWrites = snapshot.metadata.hasPendingWrites;
-        syncStatus.fromCache = snapshot.metadata.fromCache;
-        syncStatus.error = null;
-        
-        var newPantry = [];
-        snapshot.forEach(function (doc) {
-          newPantry.push(doc.data());
-        });
-        state.pantry = newPantry;
-        updateSyncStatus();
-        render();
-      }, function (error) {
-        handleFirestoreError(error, "pantry");
-      });
-      firestoreUnsubscribers.push(unsubPantry);
-    }
+    if (pantryRef) listen("pantry", pantryRef, false, function (snapshot) {
+      var newPantry = [];
+      snapshot.forEach(function (doc) { newPantry.push(doc.data()); });
+      state.pantry = newPantry;
+    });
 
-    // Listen to settings
     var settingsRef = userDoc("meta/settings");
-    if (settingsRef) {
-      var unsubSettings = fb.onSnapshot(settingsRef, function (doc) {
-        if (doc.exists()) {
-          var data = doc.data();
-          if (data.goals) applyGoals(data.goals);
-          if (data.theme) {
-            state.theme = data.theme;
-            applyTheme();
-          }
-        }
-        updateSyncStatus();
-        render();
-      }, function (error) {
-        handleFirestoreError(error, "settings");
-      });
-      firestoreUnsubscribers.push(unsubSettings);
-    }
+    if (settingsRef) listen("settings", settingsRef, true, function (doc) {
+      if (!doc.exists()) return;
+      var data = doc.data();
+      if (data.goals) applyGoals(data.goals);
+      if (data.theme) { state.theme = data.theme; applyTheme(); }
+    });
 
     var weightsRef = userCollection("weights");
-    if (weightsRef) {
-      var unsubWeights = fb.onSnapshot(weightsRef, function (snapshot) {
-        var w = {};
-        snapshot.forEach(function (doc) { w[doc.id] = doc.data(); });
-        state.weights = normWeights(w);
-        updateSyncStatus();
-        render();
-      }, function (error) {
-        handleFirestoreError(error, "weights");
-      });
-      firestoreUnsubscribers.push(unsubWeights);
-    }
+    if (weightsRef) listen("weights", weightsRef, false, function (snapshot) {
+      var w = {};
+      snapshot.forEach(function (doc) { w[doc.id] = doc.data(); });
+      state.weights = normWeights(w);
+    });
 
-    // Listen to tombstones
     var tombstonesRef = userDoc("meta/tombstones");
-    if (tombstonesRef) {
-      var unsubTombstones = fb.onSnapshot(tombstonesRef, function (doc) {
-        if (doc.exists()) {
-          var data = doc.data();
-          state.deletedFoodIds = data.deletedFoodIds || [];
-          state.deletedBarcodes = data.deletedBarcodes || [];
-        }
-        updateSyncStatus();
-      }, function (error) {
-        handleFirestoreError(error, "tombstones");
-      });
-      firestoreUnsubscribers.push(unsubTombstones);
+    if (tombstonesRef) listen("tombstones", tombstonesRef, true, function (doc) {
+      if (!doc.exists()) return;
+      var data = doc.data();
+      state.deletedFoodIds = data.deletedFoodIds || [];
+      state.deletedBarcodes = data.deletedBarcodes || [];
+    });
+
+    if (fb.onSnapshotsInSync) {
+      firestoreUnsubscribers.push(fb.onSnapshotsInSync(function () { updateSyncStatus(); }));
     }
+    updateSyncStatus();
   }
 
   /* ========== Migration Logic ========== */
@@ -1511,7 +1520,7 @@ input[type="checkbox"] { min-height: 0; width: auto; }
     
     window.GKFirebase.signOut().then(function () {
       currentUser = null;
-      syncStatus = { state: "unknown", hasPendingWrites: false, fromCache: false, error: null };
+      resetSyncState();
       state = emptyState();
       ui.menu = false;
       render();
@@ -2405,12 +2414,22 @@ input[type="checkbox"] { min-height: 0; width: auto; }
     { id: "snacks", label: "Snacks" }, { id: "unknown", label: "Unknown time" }
   ];
   function mealFor(e) {
+    if (e && MEAL_OVERRIDES.indexOf(e.meal) !== -1) return e.meal;
+    return mealByTime(e);
+  }
+  var MEAL_OVERRIDES = ["breakfast", "lunch", "dinner", "snacks"];
+  /* before 10:30 breakfast · 10:30–16:30 lunch (a 4 PM meal is a late lunch) · 16:30–21:30 dinner · else snacks */
+  function mealLabel(id) {
+    for (var i = 0; i < MEALS.length; i++) if (MEALS[i].id === id) return MEALS[i].label;
+    return id;
+  }
+  function mealByTime(e) {
     var ts = cleanTimes(e && e.times);
     if (!ts.length) return "unknown";
     var p = laParts(ts[0]), m = p.h * 60 + p.mi;
     if (m < 630) return "breakfast";
-    if (m < 870) return "lunch";
-    if (m >= 1020 && m < 1260) return "dinner";
+    if (m < 990) return "lunch";
+    if (m < 1290) return "dinner";
     return "snacks";
   }
 
@@ -2639,14 +2658,26 @@ input[type="checkbox"] { min-height: 0; width: auto; }
     opts = opts || {};
     ui.toast = String(msg);
     ui.toastUndo = !!opts.undo;
-    render();
+    paintToast();
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
       ui.toast = null;
       ui.toastUndo = false;
       if (opts.undo) commitPendingUndo();
-      render();
+      paintToast();
     }, opts.duration || 2200);
+  }
+  function toastHtml() {
+    return ui.toast ? '<div class="toast" data-testid="toast"><span class="toast-msg">' + esc(ui.toast) + "</span>" +
+      (ui.toastUndo ? '<button type="button" class="toast-undo" data-action="toast-undo" data-testid="toast-undo">Undo</button>' : "") + "</div>" : "";
+  }
+  /* The toast is patched in place so it never rebuilds an open form. */
+  function paintToast() {
+    var root = document.getElementById("app");
+    if (!root) return;
+    var old = root.querySelector(".toast");
+    if (old) old.remove();
+    if (ui.toast) root.insertAdjacentHTML("beforeend", toastHtml());
   }
   function applyTheme() {
     document.documentElement.setAttribute("data-theme", state.theme);
@@ -2996,15 +3027,26 @@ input[type="checkbox"] { min-height: 0; width: auto; }
   function searchKey(f) {
     var c = searchKeys[f.id];
     if (c && c.src === f) return c.key;
-    var key = (f.name + " " + (f.servingLabel || "") + " " + (f.notes || "")).toLowerCase();
+    var key = normSearch(f.name + " " + (f.servingLabel || ""));
     searchKeys[f.id] = { src: f, key: key };
     return key;
   }
-  function foodMatches(f, q) {
+  /* "&" and "and" (and "n", as in "mac n cheese") are interchangeable, punctuation is ignored, and every
+     remaining query word must start a word in the name or serving label. */
+  var SEARCH_STOP = { and: 1, n: 1 };
+  function normSearch(str) {
+    return " " + String(str || "").toLowerCase().replace(/&/g, " and ").replace(/['’`]/g, "").replace(/[^a-z0-9]+/g, " ").trim() + " ";
+  }
+  function queryTokens(q) {
+    return normSearch(q).trim().split(" ").filter(function (t) { return t && !SEARCH_STOP[t]; });
+  }
+  function foodMatches(f, tokens) {
     if (ui.category !== "all" && f.category !== ui.category) return false;
-    if (q === undefined) q = (ui.search || "").trim().toLowerCase();
-    if (!q) return true;
-    return searchKey(f).indexOf(q) !== -1;
+    if (tokens === undefined) tokens = queryTokens(ui.search);
+    if (!tokens.length) return true;
+    var key = searchKey(f);
+    for (var i = 0; i < tokens.length; i++) if (key.indexOf(" " + tokens[i]) === -1) return false;
+    return true;
   }
 
   function getLogCounts() {
@@ -3054,7 +3096,7 @@ input[type="checkbox"] { min-height: 0; width: auto; }
 
   function libraryCardsHtml(opts) {
     opts = opts || {};
-    var q = (ui.search || "").trim().toLowerCase();
+    var q = queryTokens(ui.search);
     var foods = sortedFoods(!!opts.sortForAdd, !!opts.reuse).filter(function (f) { return foodMatches(f, q); });
     var wrapOpen = '<div class="lib-results" data-testid="library-results" data-lib-results="1" data-manage="' + (opts.manage ? "1" : "") + '" data-sort-add="' + (opts.sortForAdd ? "1" : "") + '">';
     if (!foods.length) {
@@ -3337,6 +3379,7 @@ input[type="checkbox"] { min-height: 0; width: auto; }
         field("fiber", "Fiber (g)", f ? f.fiber : "", "number", "unknown") +
         (isRecipe ? '<div class="full"><label for="f-ing">Ingredients</label><textarea id="f-ing" name="ingredients">' + esc(f && f.ingredients || "") + "</textarea></div>" : "") +
         (isRecipe ? '<div class="full"><label for="f-steps">Steps</label><textarea id="f-steps" name="steps" style="min-height:140px">' + esc(f && f.steps || "") + "</textarea></div>" : "") +
+        '<div class="full"><label style="text-transform:none;letter-spacing:0;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text)"><input type="checkbox" name="estimated" data-testid="food-estimated"' + (f && f.estimated ? " checked" : "") + ' style="width:auto"> These macros are an estimate (shows "est")</label></div>' +
         '<div class="full"><label style="text-transform:none;letter-spacing:0;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text)"><input type="checkbox" name="treat" data-testid="food-treat"' + (f && f.treat ? " checked" : "") + ' style="width:auto"> Treat / not-great food (shows red)</label></div>' +
         '<div class="full"><label for="f-notes">Notes</label><textarea id="f-notes" name="notes">' + esc(f && f.notes || "") + "</textarea></div>" +
         (m.type === "edit-food" ? "" : '<div class="full"><label style="text-transform:none;letter-spacing:0;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text)"><input type="checkbox" name="saveLibrary" checked style="width:auto"> Save to library</label></div>') +
@@ -3379,6 +3422,10 @@ input[type="checkbox"] { min-height: 0; width: auto; }
         field("fat", "Fat g / serving", macroUnknown(entry, "fat") || legacyMissing(entry) ? "" : entry.fat, "number", "unknown") +
         field("fiber", "Fiber g / serving", macroUnknown(entry, "fiber") ? "" : entry.fiber, "number", "unknown") +
         '<p class="full field-hint" style="margin-top:-2px">Leave carbs, fat, or fiber blank if you don\'t know it. Blank counts as unknown, not 0.</p>' +
+        '<div class="full"><label for="f-meal">Meal</label><select id="f-meal" name="meal" data-testid="entry-meal">' +
+          '<option value="">Auto by time' + (mealByTime(entry) !== "unknown" ? " (" + mealLabel(mealByTime(entry)) + ")" : " (no time yet)") + "</option>" +
+          MEAL_OVERRIDES.map(function (id) { return '<option value="' + id + '"' + (entry.meal === id ? " selected" : "") + ">" + mealLabel(id) + "</option>"; }).join("") +
+        "</select></div>" +
         '<div class="full"><label>Times added (Pacific)</label><div class="time-list" data-testid="time-list">' +
         times.map(function (ms) { return timeRowHtml(toLocalInput(ms)); }).join("") +
         '</div><button type="button" class="btn-add-time" data-action="add-time" data-testid="add-time" style="margin-top:8px">+ Add time</button></div>' +
@@ -3520,6 +3567,38 @@ input[type="checkbox"] { min-height: 0; width: auto; }
     return !!(ae && ae.getAttribute && ae.getAttribute("data-action") === "search" && document.getElementById("app").contains(ae));
   }
   function blurSearch() { if (typingInSearch()) document.activeElement.blur(); }
+  function mainHtml() {
+    if (ui.tab === "today") return renderToday();
+    if (ui.tab === "week") return renderWeek();
+    if (ui.tab === "pantry") return renderPantry();
+    if (ui.tab === "settings") return renderSettings();
+    return renderLibrary();
+  }
+  function formDirty(f) {
+    if (f.contains(document.activeElement)) return true;
+    return Array.prototype.some.call(f.elements, function (el) {
+      if (el.type === "checkbox" || el.type === "radio") return el.checked !== el.defaultChecked;
+      if (el.tagName === "SELECT") return Array.prototype.some.call(el.options, function (o) { return o.selected !== o.defaultSelected; });
+      return "defaultValue" in el && el.type !== "submit" && el.tagName !== "BUTTON" && el.value !== el.defaultValue;
+    });
+  }
+  /* Renders not caused by the user (Firestore snapshots, timers) must never rebuild a form he's filling in:
+     with a sheet form open only the page behind it refreshes; an edited inline form waits until it's left. */
+  function backgroundRender() {
+    var root = document.getElementById("app");
+    var main = root && root.querySelector('main[data-testid="main"]');
+    if (!main || !currentUser || authorizationError || migrationPending || typingInSearch()) { render(); return; }
+    var sheetForm = root.querySelector(".overlay form");
+    var inlineDirty = Array.prototype.some.call(main.querySelectorAll("form"), formDirty);
+    if (inlineDirty) { deferredRender = true; updateSyncStatus(); return; }
+    if (sheetForm && ui.modal) {
+      main.innerHTML = mainHtml();
+      paintRings();
+      updateSyncStatus();
+      return;
+    }
+    render();
+  }
   function render() {
     if (typingInSearch()) {
       deferredRender = true;
@@ -3542,12 +3621,7 @@ input[type="checkbox"] { min-height: 0; width: auto; }
       return;
     }
 
-    var body = "";
-    if (ui.tab === "today") body = renderToday();
-    else if (ui.tab === "week") body = renderWeek();
-    else if (ui.tab === "pantry") body = renderPantry();
-    else if (ui.tab === "settings") body = renderSettings();
-    else body = renderLibrary();
+    var body = mainHtml();
 
     var menu = ui.menu ? '<div class="menu">' +
       '<button type="button" data-action="tab" data-id="settings" data-testid="settings-btn">Settings<span class="menu-hint">Calorie, protein, and fiber goals</span></button>' +
@@ -3556,33 +3630,7 @@ input[type="checkbox"] { min-height: 0; width: auto; }
       '<button type="button" data-action="sign-out" data-testid="sign-out-btn">Sign out<span class="menu-hint">' + esc(currentUser.email || "") + '</span></button>' +
       "</div>" : "";
 
-    // Build sync indicator
-    var syncIndClass = "save-indicator";
-    var syncIndText = "";
-    var syncIndState = "unknown";
-    switch (syncStatus.state) {
-      case "synced":
-        syncIndClass = "save-indicator is-synced";
-        syncIndText = "Synced";
-        syncIndState = "synced";
-        break;
-      case "offline":
-        syncIndClass = "save-indicator is-offline";
-        syncIndText = "Offline, will sync";
-        syncIndState = "offline";
-        break;
-      case "syncing":
-        syncIndClass = "save-indicator is-synced";
-        syncIndText = "Syncing…";
-        syncIndState = "syncing";
-        break;
-      case "error":
-        syncIndClass = "save-indicator is-error";
-        syncIndText = "Error";
-        syncIndState = "error";
-        break;
-    }
-    var saveInd = '<span class="' + syncIndClass + '" data-testid="save-indicator" data-state="' + syncIndState + '">' + syncIndText + '</span>';
+    var saveInd = syncIndicatorHtml();
 
     root.innerHTML =
       '<div class="app">' +
@@ -3603,8 +3651,7 @@ input[type="checkbox"] { min-height: 0; width: auto; }
       "</div>" +
       (ui.tab === "today" ? '<button type="button" class="fab-add" data-action="open-add" data-testid="add-food-btn" aria-label="Add food">+</button>' : "") +
       modalHtml() +
-      (ui.toast ? '<div class="toast" data-testid="toast"><span class="toast-msg">' + esc(ui.toast) + "</span>" +
-        (ui.toastUndo ? '<button type="button" class="toast-undo" data-action="toast-undo" data-testid="toast-undo">Undo</button>' : "") + "</div>" : "");
+      toastHtml();
 
     paintRings();
   }
@@ -3631,7 +3678,7 @@ input[type="checkbox"] { min-height: 0; width: auto; }
     if (!entry) return;
     ui.highlightId = entry.id;
     clearTimeout(highlightTimer);
-    highlightTimer = setTimeout(function () { ui.highlightId = null; render(); }, 1200);
+    highlightTimer = setTimeout(function () { ui.highlightId = null; backgroundRender(); }, 1200);
     var food = state.foods[id];
     toast((food ? food.name : "Item") + " ×" + showMacro(entry.qty) + (entry.qty > 1 ? " (updated)" : ""));
     if (ui.modal && ui.modal.type === "add-sheet") {
@@ -3776,6 +3823,12 @@ input[type="checkbox"] { min-height: 0; width: auto; }
       saveState();
       firestoreWriteSettings();
       render();
+      return;
+    }
+    if (action === "sync-retry") {
+      syncStatus.error = null; syncStatus.errorSource = null; syncWatch.retries = 0;
+      kickNetwork(true).then(updateSyncStatus);
+      updateSyncStatus();
       return;
     }
     if (action === "toggle-menu") { ui.menu = !ui.menu; render(); return; }
@@ -4034,11 +4087,7 @@ input[type="checkbox"] { min-height: 0; width: auto; }
       // Write tombstones
       firestoreWriteTombstones();
       
-      batch.commit().catch(function (err) {
-        console.error("Failed to sync imported data:", err);
-        syncStatus.error = err;
-        updateSyncStatus();
-      });
+      trackWrite(batch.commit(), "restored backup");
     }
   }
 
@@ -4126,7 +4175,8 @@ input[type="checkbox"] { min-height: 0; width: auto; }
         ingredients: form.elements.ingredients ? form.elements.ingredients.value : "",
         steps: form.elements.steps ? form.elements.steps.value : "",
         notes: form.elements.notes ? form.elements.notes.value : "",
-        estimated: true,
+        estimated: !!(form.elements.estimated && form.elements.estimated.checked),
+        estimateUserSet: true,
         origin: "user",
         treat: !!(form.elements.treat && form.elements.treat.checked),
         treatUserSet: true
@@ -4135,7 +4185,8 @@ input[type="checkbox"] { min-height: 0; width: auto; }
       var addToday = form.elements.addToday && form.elements.addToday.checked;
       if (mode === "edit-food") {
         var prev = state.foods[food.id] || {};
-        var changed = ["name", "category", "servingLabel", "kcal", "protein", "carbs", "fat", "fiber", "ingredients", "steps", "notes"].some(function (k) {
+        var changed = ["name", "category", "servingLabel", "kcal", "protein", "carbs", "fat", "fiber", "ingredients", "steps", "notes", "estimated"].some(function (k) {
+          if (k === "estimated") return !!prev[k] !== !!food[k];
           return String(prev[k] == null ? "" : prev[k]) !== String(food[k] == null ? "" : food[k]);
         });
         var treatChanged = !!prev.treat !== food.treat;
@@ -4151,7 +4202,6 @@ input[type="checkbox"] { min-height: 0; width: auto; }
         food.source = prev.source;
         food.caffeine = prev.caffeine;
         food.barcode = prev.barcode;
-        food.estimated = true;
         food.macrosUserSet = true;
         markFoodModified(food.id);
         state.foods[food.id] = Object.assign({}, prev, food);
@@ -4259,6 +4309,8 @@ input[type="checkbox"] { min-height: 0; width: auto; }
         if (tv) newTimes.push(tv);
       });
       entry.times = cleanTimes(newTimes);
+      var mv = form.elements.meal ? form.elements.meal.value : "";
+      if (MEAL_OVERRIDES.indexOf(mv) !== -1) entry.meal = mv; else delete entry.meal;
       if (entry.qty <= 0) removeEntry(ui.date, eid);
       saveState();
       firestoreWriteDay(ui.date, state.days[ui.date] || []);
@@ -4852,8 +4904,10 @@ input[type="checkbox"] { min-height: 0; width: auto; }
   appEl.addEventListener("input", handleInput);
   appEl.addEventListener("submit", handleSubmit);
   appEl.addEventListener("focusout", function (e) {
-    if (!e.target || e.target.getAttribute("data-action") !== "search") return;
-    setTimeout(function () { if (deferredRender && !typingInSearch()) render(); }, 350);
+    if (!e.target || !e.target.getAttribute) return;
+    var f = e.target.closest && e.target.closest("main form");
+    if (e.target.getAttribute("data-action") !== "search" && !f) return;
+    setTimeout(function () { if (deferredRender && !typingInSearch()) backgroundRender(); }, 350);
   });
   appEl.addEventListener("keydown", function (e) {
     if (e.key === "Enter" && e.target && e.target.getAttribute && e.target.getAttribute("data-action") === "search") e.target.blur();
@@ -4916,6 +4970,7 @@ input[type="checkbox"] { min-height: 0; width: auto; }
       firebaseReady = true;
       
       window.GKFirebase.onAuthStateChanged(function (user) {
+        if (cloudDisabled) return;
         authLoading = false;
         currentUser = user;
         authorizationError = null;
@@ -4966,7 +5021,7 @@ input[type="checkbox"] { min-height: 0; width: auto; }
           firestoreUnsubscribers = [];
           state = emptyState();
           migrationPending = null;
-          syncStatus = { state: "unknown", hasPendingWrites: false, fromCache: false, error: null };
+          resetSyncState();
           render();
         }
       });
@@ -5029,7 +5084,18 @@ input[type="checkbox"] { min-height: 0; width: auto; }
       ui.saveFlash = "off";
       render();
     },
+    __sync: {
+      note: noteSnapshot,
+      track: trackWrite,
+      listen: listen,
+      update: updateSyncStatus,
+      state: function () { return syncStatus.state; },
+      setRetryMs: function (arr) { SYNC_RETRY_MS = arr; },
+      reset: resetSyncState,
+      fixCustomEstimates: function () { fixCustomEstimates(); render(); }
+    },
     __mockSignIn: function (mockUser) {
+      cloudDisabled = true;
       currentUser = mockUser || { uid: 'test-uid', email: 'test@test.com' };
       authLoading = false;
       authorizationError = null;
