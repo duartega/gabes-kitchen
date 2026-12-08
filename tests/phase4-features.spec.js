@@ -155,17 +155,18 @@ test.describe('Phase 4 features', () => {
       const s = window.GabesKitchen.getState();
       const mk = (id, name, times) => ({ id, name, qty: 1, kcal: 100, protein: 10, carbs: 5, fat: 2, fiber: 1, category: 'snack', times });
       s.days[DAY] = [
-        mk('a', 'Oats', [t.b]), mk('b', 'Burrito', [t.l]), mk('c', 'Chips', [t.s]),
-        mk('d', 'Salmon', [t.d]), mk('e', 'Mystery', []), mk('f', 'Late cookie', [t.late])
+        mk('a', 'Oats', [t.b]), mk('b', 'Burrito', [t.l]), mk('c', 'Late lunch bowl', [t.ll]),
+        mk('d', 'Salmon', [t.d]), mk('e', 'Mystery', []), mk('f', 'Late cookie', [t.late]), mk('g', 'Pasta', [t.d2])
       ];
       window.GabesKitchen.render();
-    }, { DAY, t: { b: pt(10, 29), l: pt(10, 30), s: pt(15, 0), d: pt(17, 0), late: pt(21, 0) } });
-    const groups = await page.$$eval('section.meal-group', (els) => els.map((el) => [el.getAttribute('data-testid'), [...el.querySelectorAll('.log-row h4, .log-row .log-name, .log-row strong')].map((n) => n.textContent.trim())[0]]));
-    expect(groups.map((g) => g[0])).toEqual(['meal-breakfast', 'meal-lunch', 'meal-dinner', 'meal-snacks', 'meal-unknown']);
+    }, { DAY, t: { b: pt(10, 29), l: pt(10, 30), ll: pt(16, 0), d: pt(16, 30), d2: pt(21, 29), late: pt(21, 30) } });
+    const groups = await page.$$eval('section.meal-group', (els) => els.map((el) => el.getAttribute('data-testid')));
+    expect(groups).toEqual(['meal-breakfast', 'meal-lunch', 'meal-dinner', 'meal-snacks', 'meal-unknown']);
     await expect(page.locator('[data-testid="meal-breakfast"]')).toContainText('Oats');
     await expect(page.locator('[data-testid="meal-lunch"]')).toContainText('Burrito');
+    await expect(page.locator('[data-testid="meal-lunch"]')).toContainText('Late lunch bowl');
     await expect(page.locator('[data-testid="meal-dinner"]')).toContainText('Salmon');
-    await expect(page.locator('[data-testid="meal-snacks"]')).toContainText('Chips');
+    await expect(page.locator('[data-testid="meal-dinner"]')).toContainText('Pasta');
     await expect(page.locator('[data-testid="meal-snacks"]')).toContainText('Late cookie');
     await expect(page.locator('[data-testid="meal-unknown"]')).toContainText('Mystery');
   });
