@@ -1,4 +1,6 @@
 const { test, expect } = require('@playwright/test');
+const path = require('path');
+const SHOTS = path.join(__dirname, '..', 'test-results', 'screenshots');
 
 test.describe('Gabe\'s Kitchen - Phase 1 Firestore Migration', () => {
   test.describe('Sign-in Screen', () => {
@@ -51,7 +53,7 @@ test.describe('Gabe\'s Kitchen - Phase 1 Firestore Migration', () => {
       await page.waitForTimeout(500);
       
       await page.screenshot({ 
-        path: '/opt/cursor/artifacts/sign-in-screen.png',
+        path: path.join(SHOTS, 'sign-in-screen.png'),
         fullPage: false 
       });
     });
@@ -176,7 +178,7 @@ test.describe('Firestore Rules', () => {
   test('rules file exists and has correct owner UID', async ({ page }) => {
     // This is a file-based check, not browser-based
     const fs = require('fs');
-    const rules = fs.readFileSync('/workspace/firestore.rules', 'utf8');
+    const rules = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8');
     
     // Check that the owner UID is set
     expect(rules).toContain('JMy5UMSNCYg6I3hYJ7DEn7dbGhL2');
@@ -259,7 +261,7 @@ test.describe('Visual Screenshots', () => {
     
     await page.waitForTimeout(300);
     await page.screenshot({ 
-      path: '/opt/cursor/artifacts/migration-confirm-sheet.png',
+      path: path.join(SHOTS, 'migration-confirm-sheet.png'),
       fullPage: false 
     });
   });
@@ -457,7 +459,7 @@ test.describe('Visual Screenshots', () => {
     
     await page.waitForTimeout(300);
     await page.screenshot({ 
-      path: '/opt/cursor/artifacts/today-screen.png',
+      path: path.join(SHOTS, 'today-screen.png'),
       fullPage: false 
     });
   });

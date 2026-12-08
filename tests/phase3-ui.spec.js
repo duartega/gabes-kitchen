@@ -103,10 +103,15 @@ test.describe('Phase 3 UI', () => {
       const row = document.querySelector('.log-row.treat');
       const cs = getComputedStyle(row);
       const surface = getComputedStyle(document.documentElement).getPropertyValue('--surface').trim();
-      return { bg: cs.backgroundColor, edge: cs.borderLeftWidth, surface };
+      const probe = document.createElement('div');
+      probe.style.backgroundColor = 'var(--surface)';
+      document.body.appendChild(probe);
+      const surfaceRgb = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return { bg: cs.backgroundColor, edge: cs.borderLeftWidth, surface: surfaceRgb };
     });
     expect(styles.edge).toBe('4px');
-    expect(styles.bg).toBe('rgb(30, 41, 59)');
+    expect(styles.bg).toBe(styles.surface);
   });
 
   test('header no longer says Charlie\'s food log', async ({ page }) => {

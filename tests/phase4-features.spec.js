@@ -269,8 +269,15 @@ test.describe('Phase 4 features', () => {
       const box = await page.locator(`[data-testid="${id}"]`).boundingBox();
       expect(box.height).toBeGreaterThanOrEqual(44);
     }
-    const upd = await page.locator('[data-testid="entry-update"]').evaluate((b) => getComputedStyle(b).backgroundColor);
-    expect(upd).toBe('rgb(96, 165, 250)');
+    const [upd, accent] = await page.locator('[data-testid="entry-update"]').evaluate((b) => {
+      const probe = document.createElement('div');
+      probe.style.backgroundColor = 'var(--accent)';
+      document.body.appendChild(probe);
+      const a = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return [getComputedStyle(b).backgroundColor, a];
+    });
+    expect(upd).toBe(accent);
     await page.locator('[data-testid="edit-entry-sheet"] input[data-time]').nth(1).fill('2026-03-10T12:05');
     await page.click('[data-testid="entry-update"]');
     const e = (await entries(page))[0];
