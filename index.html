@@ -156,7 +156,9 @@ label { display: block; font-size: 11px; letter-spacing: 0.06em; text-transform:
   padding: calc(var(--safe-t) + 10px) 16px 10px;
   position: sticky;
   top: 0;
-  z-index: 20;
+  /* Above the tab bar (30) and FAB (25): the header's backdrop-filter makes it a stacking context,
+     so the ⋯ menu inside it can only ever be as high as the header itself. */
+  z-index: 35;
   background: color-mix(in srgb, var(--bg) 82%, transparent);
   -webkit-backdrop-filter: saturate(1.4) blur(14px);
   backdrop-filter: saturate(1.4) blur(14px);
@@ -923,7 +925,7 @@ input.is-implausible { border-color: var(--danger) !important; box-shadow: 0 0 0
 
 /* ---------- Wider screens ---------- */
 @media (min-width: 721px) {
-  .header { position: static; }
+  .header { position: relative; } /* not sticky here, but still positioned so z-index applies */
   .tabbar {
     position: sticky; top: 0; bottom: auto; left: auto; right: auto;
     margin: 0 -16px 14px; padding: 0 16px;

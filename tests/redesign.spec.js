@@ -42,6 +42,32 @@ test.describe('Redesign on a phone', () => {
     expect(await page.evaluate(() => document.body.classList.contains('modal-open'))).toBe(false);
   });
 
+  test('the ⋯ menu sits above the tab bar and rings on phone, iPad, and desktop', async ({ page }) => {
+    await setup(page);
+    for (const [w, h] of [[390, 844], [820, 1180], [1180, 820], [1440, 900]]) {
+      await page.setViewportSize({ width: w, height: h });
+      const blocked = await page.evaluate(() => {
+        const GK = window.GabesKitchen;
+        GK.setTab('today');
+        GK.getUI().menu = true;
+        GK.render();
+        const menu = document.querySelector('.menu');
+        let n = 0;
+        menu.querySelectorAll('button').forEach((btn) => {
+          const r = btn.getBoundingClientRect();
+          for (const fx of [0.15, 0.5, 0.85]) for (const fy of [0.25, 0.75]) {
+            const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);
+            if (!hit || !menu.contains(hit)) n++;
+          }
+        });
+        GK.getUI().menu = false;
+        GK.render();
+        return n;
+      });
+      expect(blocked, `${w}x${h}`).toBe(0);
+    }
+  });
+
   test('long sync labels never overlap the title in the header', async ({ page }) => {
     await setup(page);
     await page.evaluate(() => window.GabesKitchen.setTab('today'));
